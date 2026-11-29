@@ -20,7 +20,7 @@ build/deploy/bench mechanics, it does not reinvent them.
 - `benchmarks/results.csv` - your baseline.
 - `scripts/bundle/autoexec-*.cfg` - each machine's shipped config.
 
-## Non-negotiable rules
+## Rules
 
 1. **cvar-first, one fat binary.** Every machine-specific knob is a cvar in
    `scripts/bundle/autoexec-<arch|machine>.cfg`, never hardcoded. Drop to code

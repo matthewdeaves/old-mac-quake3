@@ -88,7 +88,7 @@ AUTOCFG="${AUTOCONFIG:-0}"; [ "$AUTOCFG" = 1 ] || AUTOCFG=0
 # resolve on the REMOTE host's home, not this workstation's. See ci.yml.
 RDIR='/Applications/Quake3'
 PIDF='$HOME/Library/Application Support/Quake3/ioq3.pid'
-SSHO="-o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3"
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 DEADLINE=${SAFEBENCH_TIMEOUT:-260}          # per-run wall-clock budget (seconds)
 
 # REFUSE A COMMAND LINE THE ENGINE WILL SILENTLY TRUNCATE.
@@ -129,8 +129,8 @@ if [ "$_TOTAL_PLUS" -gt 31 ]; then
   exit 4
 fi
 
-reachable() { ssh $SSHO "$M" 'true' 2>/dev/null; }
-boottime()  { ssh $SSHO "$M" 'sysctl -n kern.boottime' 2>/dev/null; }
+reachable() { ssh "${SSH_OPTS[@]}" "$M" 'true' 2>/dev/null; }
+boottime()  { ssh "${SSH_OPTS[@]}" "$M" 'sysctl -n kern.boottime' 2>/dev/null; }
 # Reboot and VERIFY it actually cycles — qsreboot.sh's Finder fallback can report
 # a false success without the machine ever going down, so we confirm it drops off
 # the network and returns rather than trusting the exit code. Reachability alone
@@ -149,13 +149,13 @@ reboot_m()  {
   # shellcheck disable=SC2088
   # tilde stays unexpanded on purpose: it must
   # resolve on the REMOTE host's home, not this workstation's. See ci.yml.
-  ssh $SSHO "$M" '~/bin/qsreboot.sh' 2>/dev/null || true
+  ssh "${SSH_OPTS[@]}" "$M" '~/bin/qsreboot.sh' 2>/dev/null || true
   local t=0
-  while [ $t -lt 60 ]; do ssh $SSHO "$M" true 2>/dev/null || break; sleep 5; t=$((t+5)); done
+  while [ $t -lt 60 ]; do ssh "${SSH_OPTS[@]}" "$M" true 2>/dev/null || break; sleep 5; t=$((t+5)); done
   if [ $t -ge 60 ]; then echo "[$M] did NOT go down — reboot FAILED (run 'sudo ~/bin/qsreboot-setup.sh')"; return 1; fi
   t=0
   while [ $t -lt 240 ]; do
-    if ssh $SSHO "$M" true 2>/dev/null; then
+    if ssh "${SSH_OPTS[@]}" "$M" true 2>/dev/null; then
       local boot_after
       boot_after="$(boottime)"
       if [ -n "$BOOT_BEFORE" ] && [ -n "$boot_after" ] && [ "$boot_after" = "$BOOT_BEFORE" ]; then
@@ -223,7 +223,7 @@ trap 'stop_game; exit 130' INT TERM
 
 # 1. pak0 check and gentle pre-clean. No KILL here — a wedged fullscreen app
 #    won't die cleanly to KILL, and the health check reboots if anything is stuck.
-out="$(ssh $SSHO "$M" "
+out="$(ssh "${SSH_OPTS[@]}" "$M" "
   cd $RDIR || exit 9
   # Refuse before opening a display or a missing-data dialog. File names on
   # the fleet include both pak0.pk3 and PAK0.PK3.
@@ -254,7 +254,7 @@ if [ "$pre_rc" = 0 ]; then
   # display, pid removed). No signal is ever sent to a rendering fullscreen app.
   if [ "$AUTOCFG" = 1 ]; then
     ENGINE_ARGS="+set fs_basepath $RDIR +set fs_homepath $RDIR +set logfile 2 $EXTRA +set nextdemo quit +set timedemo 1 +cvarlist +demo $DEMO"
-    ssh $SSHO "$M" "cd $RDIR && for c in q3config autoexec; do
+    ssh "${SSH_OPTS[@]}" "$M" "cd $RDIR && for c in q3config autoexec; do
       if [ -f baseq3/\$c.cfg ]; then mv -f baseq3/\$c.cfg baseq3/\$c.cfg.safebench-aside; else touch baseq3/.safebench-no-\$c; fi
     done" 2>&1
   else
@@ -267,7 +267,7 @@ if [ "$pre_rc" = 0 ]; then
 
   # 3. wait for the engine to self-quit (process gone) or error out; self-bounded
   #    on an integer counter, host-side deadline is a last backstop.
-  poll="$(run_deadline "$DEADLINE" ssh $SSHO "$M" "
+  poll="$(run_deadline "$DEADLINE" ssh "${SSH_OPTS[@]}" "$M" "
     cd $RDIR || exit 9
     budget=\$(( $DEADLINE - 25 )); j=0
     while [ \$j -lt \$budget ]; do
@@ -286,7 +286,7 @@ fi
 
 # 4. read the result and restore the player's cfgs once the engine is gone.
 [ "$pre_rc" = 0 ] && out="$out
-$(ssh $SSHO "$M" "
+$(ssh "${SSH_OPTS[@]}" "$M" "
   cd $RDIR || exit 9
   g=0; while [ \$g -lt 12 ]; do killall -0 ioquake3 2>/dev/null || break; sleep 1; g=\$((g+1)); done
   rm -f \"$PIDF\"
@@ -369,6 +369,6 @@ fi
 # never poke a machine that is mid-reboot. See scripts/lsregister-app.sh.
 "$(dirname "$0")/lsregister-app.sh" "$M" --quiet || true
 
-ncrash=$(ssh $SSHO "$M" "ls ~/Library/Logs/CrashReporter/ioquake3* 2>/dev/null | wc -l | tr -d ' '" 2>/dev/null)
+ncrash=$(ssh "${SSH_OPTS[@]}" "$M" "ls ~/Library/Logs/CrashReporter/ioquake3* 2>/dev/null | wc -l | tr -d ' '" 2>/dev/null)
 echo "[$M $RES] ${fps:-NO-FPS-LINE}${ncrash:+  (crashlogs=$ncrash)}"
 [ -n "$fps" ] && exit 0 || exit 1

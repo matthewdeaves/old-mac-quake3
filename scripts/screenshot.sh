@@ -11,7 +11,7 @@
 #   3. scp the JPEGs back into docs/screenshots/q3-<machine>-NN.jpg.
 #
 # usage: SHOT_RES=<WxH> scripts/screenshot.sh <host> [demo] [count]
-#   host: a fleet alias, or qemu-tiger3d. SHOT_RES is required: the host's NATIVE
+#   host: a fleet alias; a `fleet-hosts.sh --role vm` host takes the VM path. SHOT_RES is required: the host's NATIVE
 #   resolution (a same-mode fullscreen set; non-native hangs R300-class GPUs)
 #   VM output: ~/oldmac/evidence/quake3/screenshots-<UTC>/ (host framebuffer PNGs)
 #   demo:    four (default)
@@ -22,7 +22,8 @@
 # fullscreen capture safe on an R300 driver.
 
 set -euo pipefail
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 HOST="${1:?usage: $0 <host> [demo] [count]}"
 
 # Hold the host lock for the whole run (see claim-self.sh).
@@ -39,6 +40,7 @@ TMO=300             # wall-clock budget per capture (slow hosts and the VM need 
 # Capture resolution: the host's native WxH, never guessed (see usage).
 SHOT_RES="${SHOT_RES:?set SHOT_RES=<native WxH>}"
 case "$SHOT_RES" in [0-9]*x[0-9]*) ;; *) echo "screenshot: SHOT_RES must be WxH" >&2; exit 2 ;; esac
+res_guard "$HOST" "$SHOT_RES"
 SS_W="${SHOT_RES%x*}"; SS_H="${SHOT_RES#*x}"
 
 INITIAL=120          # boot + precache settle before the first shot
@@ -51,7 +53,7 @@ fi
 
 # Guest glReadPixels is broken on the emulated R300 (qemu#7/#8).
 # Keep the GUI's SSH session alive and let the demo exit through the engine.
-if [ "$HOST" = qemu-tiger3d ]; then
+if "$REPO_ROOT/scripts/shared.sh" fleet-hosts.sh --role vm 2>/dev/null | grep -qx -- "$HOST"; then
   if ssh "${SSH_OPTS[@]}" "$HOST" 'ps -axc -o ucomm | grep -E "^(xash3d|xash3d.bin|quakespasm|ioquake3|quake2|Aleph One) *$"'; then
     echo "A game is already running; quit it before capturing." >&2; exit 2
   fi

@@ -15,14 +15,14 @@ kill "interpreter overhead".
 objects), and `vm_cgame` / `vm_game` / `vm_ui` default to `"2"` = `VMI_COMPILED`.
 **The QVM is already JIT-compiled to native PowerPC at load** - there is no
 interpreter running on the fleet. The unsymbolized `0x432*` leaves in the
-quicksilver profile are the **JIT code buffer**, runtime-generated PowerPC with
+the 733 MHz G4 profile are the **JIT code buffer**, runtime-generated PowerPC with
 no symbols, i.e. cgame already native.
 
 So a native dylib buys only (a) a real compiler's codegen over the JIT's naive
 per-opcode translation and (b) dropping the QVM's per-memory-access sandbox
 bounds-masking.
 
-**Measured**, on quicksilver, demo `four` at native 1680x1050, only `vm_cgame`
+**Measured**, on the 733 MHz G4, demo `four` at native 1680x1050, only `vm_cgame`
 differing, three runs each. A timedemo is client-side playback, so only cgame
 runs; there is no server, qagame is irrelevant, and ui is not active.
 
@@ -75,7 +75,7 @@ fault in ADR 0010 - which is a real cost of this choice, accepted knowingly.
 
 **Gained**
 
-- +1.3% on quicksilver, at no visual cost and no worst-frame cost, with safe
+- +1.3% on the 733 MHz G4, at no visual cost and no worst-frame cost, with safe
   automatic degradation on any machine or server where the dylib cannot be used.
 
 **Lost**

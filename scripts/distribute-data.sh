@@ -21,7 +21,8 @@ MACHINE="${1:?usage: distribute-data.sh <host>}"
 . "$(dirname "${BASH_SOURCE[0]}")/claim-self.sh"
 claim_self "$MACHINE" "distribute-data" "$0" "$@"
 SRC_HOST="${SRC_HOST:?set SRC_HOST=<alias of the host holding the 9 pk3s>}"
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 SRC_DIR="/Applications/Quake3/baseq3"
 PROJ_LOCAL="$(cd "$(dirname "$0")/.." && pwd)"
 CACHE="$PROJ_LOCAL/build/baseq3-cache"        # gitignored (under build/)

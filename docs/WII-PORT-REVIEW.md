@@ -17,7 +17,7 @@ reasoning is here rather than left implicit.
 
 ## Why this port was worth reading at all
 
-Broadway is a **PPC750CL at 729 MHz**: the same chip family as `yosemite`
+Broadway is a **PPC750CL at 729 MHz**: the same chip family as the G3
 (G3, 449 MHz), big-endian, no AltiVec. A fixed-function, fill-limited GPU with a
 tiny texture budget, which is the Rage 128's situation too. And GPLv2, so
 anything worth taking is licence-compatible.
@@ -39,8 +39,8 @@ every run verified against the engine's own `rendering primitives:` line:
 
 | machine | GPU | 3 immediate | 2 `glDrawElements` | 1 `glArrayElement` |
 |---|---|---:|---:|---:|
-| yosemite | Rage 128, 10.3.9 | **33.3** | 31.7 | 31.3 |
-| mini-g4 | Radeon 9200, 10.4.11 | 57.3 | **74.6** | |
+| G3 | Rage 128, 10.3.9 | **33.3** | 31.7 | 31.3 |
+| G4 mini | Radeon 9200, 10.4.11 | 57.3 | **74.6** | |
 
 **Opposite answers, and the G4 gap is 30%.** Their pinned `2` would be the wrong
 value on our G3 and the right one on our G4. Auto-select can never reach 3: it

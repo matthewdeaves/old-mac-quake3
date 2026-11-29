@@ -146,7 +146,7 @@ This is the original review, not a current to-do list; check the reconciliation 
   overflows on long sounds; portable to our mono-only mixer path.
 - `57eae5da` - `S_Base_StartBackgroundTrack` calls `Q_strncpyz` with
   aliased src==dst, aborts under some libc's (named as OS X 10.9 upstream;
-  our modern reference machine, imac-2019, is worth checking).
+  our modern reference machine, the 2019 iMac, is worth checking).
 - `a836c2db` - `S_FindName` doesn't reject `*`-prefixed names before
   allocating a slot, can return handle 0 for a valid-looking name.
 - Most of `snd_openal.c`'s diff: `b8ee77ce`, `efe8437c`, `36a4075a`,

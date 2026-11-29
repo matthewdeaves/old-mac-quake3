@@ -7,7 +7,7 @@
 # appears in the server's own player list/connect log, which is infra's side
 # to confirm -- this is the client-side half.
 #
-# MEASURED 2026-09-13 on yosemite-tiger against a real server: a plain
+# MEASURED 2026-09-13 on a G3 (Tiger) against a real server: a plain
 # "resolved to" grep is a false negative. Whenever the target server does not
 # answer the FIRST getchallenge fast enough, CL_CheckForResend's periodic
 # resend also calls CL_RequestAuthorization() (code/client/cl_main.c), which

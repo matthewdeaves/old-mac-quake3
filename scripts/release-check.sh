@@ -15,8 +15,8 @@
 # until a human has confirmed the part that cannot.
 #
 # usage:
-#   scripts/release-check.sh v0.6.0 mini-g4 yosemite
-#   RELEASE_CHECK_ASSUME_CLICKED=1 scripts/release-check.sh v0.6.0 mini-g4
+#   scripts/release-check.sh v0.6.0 <host> <host>
+#   RELEASE_CHECK_ASSUME_CLICKED=1 scripts/release-check.sh v0.6.0 <host>
 #
 # The env override exists for re-runs within one session after the click test
 # has genuinely been done. It is deliberately ugly to type. Do not put it in a

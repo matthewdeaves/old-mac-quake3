@@ -24,7 +24,8 @@ source "$HERE/join-log.sh"
 HOST="${1:?usage: $0 <host> <ip:port>}"
 ADDR="${2:?usage: $0 <host> <ip:port>}"
 REMOTE_DIR="/Applications/Quake3"
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 # Claim this machine for the whole run — see pick-bench-host.sh. `workstation`
 # needs no claim: it is this machine itself (docs/adr/0019), and --run treats

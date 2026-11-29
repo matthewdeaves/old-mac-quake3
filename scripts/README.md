@@ -7,7 +7,7 @@ behind them are in [`../docs/adr/`](../docs/adr/).
 ## Pipeline
 
 ```
-build.sh <g3|g4|lion|i386>                 # one slice on a claimed Intel mini -> build/ioquake3-<t>
+build.sh <g3|g4|lion|i386>                 # one slice on a claimed Intel build host -> build/ioquake3-<t>
 build-fat.sh                             # four slices + arm64 if present, lipo -> build/ioquake3-fat
 build-gamedylibs.sh                      # the 6 native game dylibs -> build/gamedylibs/
 make-app.sh                              # -> build/ioquake3.app
@@ -18,14 +18,31 @@ smoke-dmg.sh <host> [demo]                  # does the installed app actually ru
 distribute-data.sh <host>                # baseq3 pk3s from the data-source host (~482M)
 safebench.sh <host> <WxH> [demo] [+set ...]   # THE timedemo runner
 parallel-bench.sh [--quick|--reset|--no-<host>] <host>...   # safebench legs -> benchmarks/results.csv
-bench-and-commit.sh "<phase>" [args...]  # clean-tree bench + commit
+sweep.sh <host> [sweep-file]             # which cvar costs fps on ONE host (sweeps/*.txt); not a bench
 screenshot.sh <host>    [demo] [count]   # -> docs/screenshots/
 lsregister-app.sh <host>                 # LaunchServices repair, see adr/0010
 install-host-tools.sh [host ...]         # one-time reboot-recovery setup
-pick-build-host.sh [--status|--acquire L|--release H]
 build-server-linux.sh [--arch x86_64|aarch64]   # Linux dedicated server
 make-icon.py <source.png>                # -> MacOSX/ioquake3.icns, see adr/0014
 ```
+
+## Shims and helpers
+
+`pick-build-host.sh`, `pick-bench-host.sh`, `deploy-dmg.sh`, `smoke-dmg.sh`,
+`bench-evidence.sh` and `launch-game.sh` are shims at a fixed path: each execs
+the build-host script at this repo's pin (`shared-scripts.pin`) through
+`shared.sh`, adding only the port files the pinned copy cannot find (`dmg-port.conf`,
+`bench-adapter.sh`). Edit the canonical script in old-mac-build-host, never the
+shim's target. `common.sh` (the one `SSH_OPTS` and `res_guard`), `claim-self.sh`
+(host lock) and `rsync-extra.sh` are sourced, not run.
+
+## Bench tools
+
+`safebench.sh` is the one timedemo runner. `parallel-bench.sh` runs it on several
+hosts and appends `benchmarks/results.csv`. `sweep.sh` is for tuning one host's
+config: a file of cvar rows under `sweeps/`, measured against one baseline. A
+host in `fleet-hosts.sh --gpu rv351` runs only at its `--native` resolution;
+`res_guard` refuses anything else.
 
 ## Hosts
 

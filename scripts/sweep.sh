@@ -24,7 +24,8 @@
 set -euo pipefail
 
 HOST="${1:?usage: sweep.sh <host> [sweep-file]}"
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 # Hold the host lock for the whole run (see claim-self.sh).
 # shellcheck source=claim-self.sh

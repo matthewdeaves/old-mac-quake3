@@ -12,7 +12,8 @@
 # make-app.sh and IS deployed here alongside the loose ioquake3-bench binary.
 #
 set -euo pipefail
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 MACHINE="${1:?usage: deploy.sh <host>}"
 
@@ -76,7 +77,7 @@ fi
 # The .app applies its bundled per-arch/GPU/machine/OS cfgs itself (ADR 0007),
 # and baseq3/autoexec.cfg is the PLAYER's file, executed after that auto-config,
 # so a copy left here froze the machine on whatever profile was current at the
-# last dev deploy: mini-intel kept a 23 Aug vsync-on profile through two
+# last dev deploy: the Lion mini kept a 23 Aug vsync-on profile through two
 # releases that changed it.
 
 # --- ioquake3.app bundle (icon + double-click play) ---------------------------

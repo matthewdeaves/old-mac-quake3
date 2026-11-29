@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# build.sh <g3|g4|lion|i386>: cross-compile ONE ioquake3 slice on the mini-intel
-# cross-build host. Adapted from ~/quakespasm/scripts/build.sh.
+# build.sh <g3|g4|lion|i386>: cross-compile ONE ioquake3 slice on a cross-build
+# host. Adapted from ~/quakespasm/scripts/build.sh.
 #
 # IMPORTANT: ioquake3 uses its own top-level `Makefile` (env-var driven),
 # NOT Quake/Makefile.darwin like QuakeSpasm. Baseline is the last SDL 1.2
@@ -32,45 +32,16 @@ case "$PROJ_REMOTE" in
   *) echo "build.sh: PROJ_REMOTE must be oldmac/quake3/src, got $PROJ_REMOTE" >&2; exit 3 ;;
 esac
 
-# The cross-build host is an Intel Mac mini — there are now TWO interchangeable
-# ones (mini-intel, mini-intel2: same Macmini2,1 / 10.7.5 / identical toolchain).
+# The cross-build host is any idle Intel build host from the fleet table.
 # When the caller has not pinned one, ask pick-build-host.sh for a host that is
 # reachable and idle, and CLAIM it for the duration so nothing takes it mid-build.
-# The claim is a lock ON the mini, so it is visible to the Q1/Q2/Half-Life sister
+# The claim is a lock ON the host, so it is visible to the Q1/Q2/Half-Life sister
 # projects too — the lock below only serialises builds from THIS checkout.
 # build-fat.sh pins BUILD_HOST for all four slices, so this only fires for a
 # standalone build.sh run.
-BUILD_HOST_CLAIMED=0
-if [ -z "${BUILD_HOST:-}" ]; then
-  # Export a claim nonce BEFORE the acquire so the EXIT trap below releases with
-  # the same one. Without it the picker falls back to matching user@host:repo,
-  # which is identical for two sessions in this repo, and either could drop the
-  # other's lock. old-mac-build-host#7.
-  #
-  # It must be exported, not just set: the release runs from a trap, and if the
-  # nonce did not reach it the picker would meet a claim= it cannot match and
-  # strand the lock until the 90 minute reclaim. That round trip is the test.
-  export BENCH_LOCK_CLAIM="${BENCH_LOCK_CLAIM:-$$.$(date +%s).${RANDOM:-0}}"
-  BUILD_HOST="$(BUILD_LOCK_WAIT="${BUILD_LOCK_WAIT:-900}" \
-    "$PROJ_LOCAL/scripts/pick-build-host.sh" --acquire "quake3 build.sh $TARGET")" || {
-    echo "build.sh: no free Intel build host; see scripts/pick-build-host.sh --status" >&2
-    exit 1
-  }
-  BUILD_HOST_CLAIMED=1
-  echo "[build] claimed build host: $BUILD_HOST"
-elif [ "${BUILD_HOST_PRECLAIMED:-0}" != 1 ]; then
-  # BUILD_HOST is set but not by build-fat.sh (it exports BUILD_HOST_PRECLAIMED
-  # when it already holds the claim for the whole run) - a session pinned this
-  # host directly for a standalone build.sh run. Claim it for real: this used
-  # to run completely unclaimed. Issue #34.
-  export BENCH_LOCK_CLAIM="${BENCH_LOCK_CLAIM:-$$.$(date +%s).${RANDOM:-0}}"
-  "$PROJ_LOCAL/scripts/pick-build-host.sh" --acquire-host "$BUILD_HOST" "quake3 build.sh $TARGET" >/dev/null || {
-    echo "build.sh: $BUILD_HOST is not available; see scripts/pick-build-host.sh --status $BUILD_HOST" >&2
-    exit 1
-  }
-  BUILD_HOST_CLAIMED=1
-  echo "[build] claimed caller-pinned build host: $BUILD_HOST"
-fi
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+claim_build_host "build.sh $TARGET"
 trap '[ -z "${LOCK_HELD:-}" ] || rm -rf "$LOCK"; [ "$BUILD_HOST_CLAIMED" = 1 ] && "$PROJ_LOCAL/scripts/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
 
 LOCK="$PROJ_LOCAL/build/.build.lock.d"
@@ -80,25 +51,15 @@ mkdir -p "$PROJ_LOCAL/build"
 # Serialize g3+g4: both are ARCH=ppc, rsync to the same remote tree and make
 # in the same dir; concurrent runs race .o files and stamp the wrong CPU
 # subtype (a g3 binary that reports ppc7400 crashes in AppKit on Panther).
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
-# mkdir lock (flock is absent on macOS); a lock whose owner pid is gone is reclaimed.
-lock_acquire() {
-  local dir="$1" waited=0 max="$2"
-  until mkdir "$dir" 2>/dev/null; do
-    if [ -s "$dir/pid" ] && ! kill -0 "$(cat "$dir/pid")" 2>/dev/null; then rm -rf "$dir"; continue; fi
-    [ "$waited" -lt "$max" ] || return 1
-    sleep 2; waited=$((waited + 2))
-  done
-  echo $$ > "$dir/pid"
-}
 lock_acquire "$LOCK" 600 || { echo "build.sh: lock timeout on $LOCK"; exit 1; }
 LOCK_HELD=1
 
+GCC14_HOME="$(gcc14_home "$BUILD_HOST")"
 case "$TARGET" in
   g3)
     ARCH=ppc; SDK=/Developer/SDKs/MacOSX10.3.9.sdk; VMIN=10.3; SUBTYPE=ppc750
-    if [ "$BUILD_HOST" = "imac-2019" ]; then
+    if [ -n "$GCC14_HOME" ]; then
       # GCC14 cross-compiler path (#39, build-host). Apple's own gcc-4.0
       # does not exist on Sequoia at all - this is a different toolchain,
       # not just a different SDK path. Recipe proven end-to-end by
@@ -108,12 +69,11 @@ case "$TARGET" in
       #
       # gcc14-ppc-objc, NOT gcc14-ppc: the plain toolchain has no cc1obj,
       # so sys_osx.m / SDLMain.m cannot compile on it at all. Hardcoded
-      # /Users/mini, NOT $HOME: this string is expanded HERE on the
-      # orchestration host before being embedded in the remote ssh/make
-      # command below, not on imac-2019 itself.
-      CC14BASE="/Users/mini/gcc14-ppc-objc"
+      # $GCC14_HOME is the build host's home: this string is expanded HERE
+      # before being embedded in the remote ssh/make command below.
+      CC14BASE="$GCC14_HOME/gcc14-ppc-objc"
       GCCINCBASE="$CC14BASE/lib/gcc/powerpc-apple-darwin8/14.2.0"
-      SDK="/Users/mini/SDKs/MacOSX10.3.9.sdk"
+      SDK="$GCC14_HOME/SDKs/MacOSX10.3.9.sdk"
       CC="$CC14BASE/bin/powerpc-apple-darwin8-gcc"
       # -nostdinc + explicit -isystem order: without it GCC14's own
       # fixincludes pulls a mismatched machine/ansi.h regardless of SDK.
@@ -141,7 +101,7 @@ case "$TARGET" in
     # this slice with no fallback to the min-10.3 ppc750 one. A 10.4-built
     # slice is simply dead there. AltiVec codegen is independent of the SDK,
     # so this costs nothing on Tiger.
-    if [ "$BUILD_HOST" = "imac-2019" ]; then
+    if [ -n "$GCC14_HOME" ]; then
       # GCC14 cross-compiler path (#39, build-host) - see the g3 case above
       # for the ansi.h/ptrdiff_t/ObjC-runtime rationale, identical here
       # since this is the same 10.3.9 SDK and same toolchain install. GCC14
@@ -152,9 +112,9 @@ case "$TARGET" in
       # -maltivec -mabi=altivec, NOT -faltivec: FSF GCC's flag spelling,
       # not Apple gcc's. cpusubtype is patched post-link below regardless
       # of what -arch/-mcpu produces here, same as the Apple-toolchain path.
-      CC14BASE="/Users/mini/gcc14-ppc-objc"
+      CC14BASE="$GCC14_HOME/gcc14-ppc-objc"
       GCCINCBASE="$CC14BASE/lib/gcc/powerpc-apple-darwin8/14.2.0"
-      SDK="/Users/mini/SDKs/MacOSX10.3.9.sdk"
+      SDK="$GCC14_HOME/SDKs/MacOSX10.3.9.sdk"
       CC="$CC14BASE/bin/powerpc-apple-darwin8-gcc"
       CPUFLAGS="-isysroot $SDK -arch ppc -mcpu=7400 -maltivec -mabi=altivec -mmacosx-version-min=$VMIN -O3 -nostdinc -isystem $GCCINCBASE/include -isystem $GCCINCBASE/../../../../powerpc-apple-darwin8/include -isystem $SDK/usr/include -iframework $SDK/System/Library/Frameworks -include scripts/gcc14-ptrdiff-compat.h -fnext-runtime -Wno-error=incompatible-pointer-types"
     else

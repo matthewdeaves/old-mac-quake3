@@ -30,7 +30,7 @@ their evidence live in [`adr/`](adr/).
 | [0017](adr/0017-the-arm64-slice-ships-sdl12-compat-over-an-sdl2-we-build.md) | The arm64 slice ships sdl12-compat over an SDL2 we build |
 | [0018](adr/0018-hw-model-identifies-the-logic-board-not-the-installed-gpu.md) | `hw.model` identifies the logic board, not the installed GPU (documented limitation, no code change) |
 | [0019](adr/0019-the-arm64-workstation-may-hold-a-staged-qa-copy-of-baseq3.md) | The arm64 workstation may hold a staged QA copy of `baseq3` |
-| [0020](adr/0020-imac-2019-is-not-a-build-host-yet.md) | imac-2019 is not a build host yet (negative result: real Lion-hardware segfault) |
+| [0020](adr/0020-imac-2019-is-not-a-build-host-yet.md) | 2019 iMac is not a build host yet (negative result: real Lion-hardware segfault) |
 
 ## Live references
 
@@ -44,7 +44,7 @@ their evidence live in [`adr/`](adr/).
 - [`BUILD-FACTS.md`](BUILD-FACTS.md) - slices, build facts and traps.
 - [`TICKETING.md`](TICKETING.md) - tickets, claims, cross-repo rules.
 - [`RENDERER-DIFF-REVIEW.md`](RENDERER-DIFF-REVIEW.md) - upstream ioq3 diff triage and which fixes landed.
-- [`VM-TIGER.md`](VM-TIGER.md) - capture and frame checks on the `qemu-tiger3d` VM.
+- [`VM-TIGER.md`](VM-TIGER.md) - capture and frame checks on the Tiger VM.
 - [`../BUGFIXES.md`](../BUGFIXES.md) - real fixes, newest first.
 - [`../MISTAKES.md`](../MISTAKES.md) - what already broke, and the lesson.
 - [`../scripts/README.md`](../scripts/README.md) - pipeline and host matrix.

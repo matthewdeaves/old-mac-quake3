@@ -27,11 +27,11 @@ The fleet needs the data anyway: nine pk3s, `PAK0.PK3` plus `pak1-8.pk3`, about
 - The Linux server tarball ships no data either (ADR 0012).
 
 **Fleet data staging.** The reference copy is the installed ioquake3 1.36 at
-`mini-intel:/Users/mini/Games/ioquake3/`. **Never modify that install.** A
-read-only copy is staged at `mini-intel:~/Desktop/quake3/baseq3/`, and
+the Lion mini's `~/Games/ioquake3/`. **Never modify that install.** A
+read-only copy is staged at `the Lion mini:~/Desktop/quake3/baseq3/`, and
 `scripts/distribute-data.sh <machine>` relays it to a bench machine's
 `~/Desktop/quake3/baseq3/` through a local cache under `build/` - the PowerPC
-Macs are not in mini-intel's ssh config, so only the orchestration host can
+Macs are not in the Lion mini's ssh config, so only the orchestration host can
 reach the whole fleet. It is idempotent and ships only pk3s.
 
 **On modern macOS** the release needs Gatekeeper cleared once:

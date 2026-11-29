@@ -13,7 +13,7 @@ partition and `1` on the Tiger one. So the two legs used different vertex
 submission paths for a reason nothing controlled.
 
 Re-measured as a 2x2 with both cvars pinned and read back from the engine on
-every leg. `yosemite`, Panther 10.3.9, demo `four`, 800x600 fullscreen,
+every leg. the G3, Panther 10.3.9, demo `four`, 800x600 fullscreen,
 `v0.6.7-test1` (`68d683cc0bb6a98769d453851ea2789d`), one discarded warm-up then
 three round-robin passes.
 
@@ -75,9 +75,9 @@ no message. The first attempt at this 2x2 pinned 26 cvars, which pushed
 rendered the menu, and held the machine for six minutes producing no fps line.
 `safebench.sh` now counts the groups and refuses.
 
-## SUPERSEDED - r_primitives 3 on yosemite/Panther was a visual bug, not just an unresolvable fps question (2026-08-23, issue #26)
+## SUPERSEDED - r_primitives 3 on the G3/Panther was a visual bug, not just an unresolvable fps question (2026-08-23, issue #26)
 
-Every `r_primitives 3` fps figure above (the 33.35/33.3 rows, the 2x2 table) is
+Every `r_primitives 3` fps figure above (33.35/33.3 rows, the 2x2 table) is
 still accurate as an fps measurement, but shipping 3 was wrong regardless: it
 renders world surfaces as flat lit gradients with no diffuse texture on this
 Rage 128 (entities unaffected), confirmed by matched-frame screenshot A/B -
@@ -94,7 +94,7 @@ reason giving up 3 cost nothing measurable in fps; it just wasn't yet known to
 also be a correctness bug. Do not re-add `r_primitives 3` on this machine
 without a second Rage 128 to test it on first.
 
-## NEGATIVE - r_fastsky 2 does not buy mirrors back on yosemite (2026-08-20, issue #6/#8)
+## NEGATIVE - r_fastsky 2 does not buy mirrors back on the G3 (2026-08-20, issue #6/#8)
 
 `r_fastsky 1` gates portal/mirror surfaces off entirely (`tr_main.c:969`,
 `r_fastsky->integer == 1` exactly). `r_fastsky 2` was tried to dodge that exact
@@ -102,7 +102,7 @@ gate while keeping the fill saving, since both saving paths (`tr_backend.c:448`,
 `tr_sky.c:799`) are truthy tests, not `== 1` tests. It does restore the portal,
 but `tr_backend.c:448`'s same truthy test also clears the portal's colour
 buffer to black, so the mirror renders as a black rectangle (seen on hardware,
-q3dm0). And the fill saving does not exist: measured on yosemite, demo four,
+q3dm0). And the fill saving does not exist: measured on the G3, demo four,
 800x600 -
 
     r_fastsky 2   13.7 fps, mirrors black
@@ -121,7 +121,7 @@ mechanism (black portal, not a partial render).
 `cg_marks 1`, `r_ext_compiled_vertex_array 1`, `r_fastsky 0`, all converged -
 see #26/#31):
 
-    yosemite (Panther), demo four, 800x600: 26.2 / 26.3 / 25.9 -> 26.1 fps
+    the G3 (Panther), demo four, 800x600: 26.2 / 26.3 / 25.9 -> 26.1 fps
 
 Up from the ~22 fps single-run figure in issue #8's original text (that run
 predates the r_primitives/cg_marks fixes). Well clear of the 20 fps floor.
@@ -129,7 +129,7 @@ Mirrors already correct and costing nothing (see NEGATIVE above) - issue #8's
 "mirrors currently cost fps or are switched off" premise is stale. Remaining
 open items on #8: `com_hunkmegs`/`com_zonemegs` headroom audit,
 `r_simpleMipMaps`/`GL_SGIS_generate_mipmap`, and a Tiger-side re-baseline under
-this same converged config (`yosemite-tiger` unreachable this session - see
+this same converged config (a G3 (Tiger) unreachable this session - see
 #15).
 
 ## NEGATIVE - r_simpleMipMaps is already the cheap default, nothing to gain (2026-08-28, issue #8)
@@ -146,7 +146,7 @@ cares about even if there were a change to make.
 
 The ticket's other name for the same idea, `GL_SGIS_generate_mipmap`
 (hardware-generated mipmaps), is a different, unrelated mechanism - a GL
-extension, not an engine cvar - and does not appear in yosemite's
+extension, not an engine cvar - and does not appear in the G3's
 `GL_EXTENSIONS` line at all (checked live, full string). Rage 128 / GL 1.1
 does not have it. Nothing here to implement.
 
@@ -154,13 +154,13 @@ does not have it. Nothing here to implement.
 
 Engine defaults (`code/qcommon/common.c:50-51`, `DEF_COMHUNKMEGS 128`,
 `DEF_COMZONEMEGS 24`) are unoverridden by both `autoexec-yosemite.cfg` and
-`autoexec-ppc750.cfg` - shipped total ~152 MB. Measured on yosemite:
+`autoexec-ppc750.cfg` - shipped total ~152 MB. Measured on the G3:
 448 MB physical RAM (`system_profiler SPHardwareDataType`, `hw.memsize`),
 leaving ~296 MB of headroom even before the OS's own footprint. No paging
 risk on our bench unit.
 
-For a hypothetical lower-RAM G3 (the `ppc750` baseline applies to any G3
-slice, not just yosemite): `Com_InitHunkMemory` (`common.c:1543-1577`)
+For a hypothetical lower-RAM G3 (`ppc750` baseline applies to any G3
+slice, not just the G3): `Com_InitHunkMemory` (`common.c:1543-1577`)
 allocates via plain `calloc`, which on any Mac OS X version here is backed
 by a dynamic swap file - a 128 MB request degrades to paging under memory
 pressure, it does not `ERR_FATAL`. `calloc` only fails, and only then hits
@@ -175,19 +175,19 @@ on, which this fleet does not have.
 **Conclusion for #8 on Panther:** both named candidates are exhausted
 without a code or config change. Combined with the already-recorded G3
 findings above (fill-bound above 640x480, texture/picmip wall, r_fastsky,
-r_primitives, flare interval, sound rate), yosemite/Panther is optimization-
+r_primitives, flare interval, sound rate), the G3/Panther is optimization-
 exhausted at the current effects level. The only real remaining item on #8
 is the Tiger-side re-baseline, which is #15's scope, not a separate #8
 action.
 
 ## Tiger-side re-baseline under the converged config (2026-08-28, issue #15)
 
-`yosemite-tiger` came reachable this session (another repo's OS-switch work,
+a G3 (Tiger) came reachable this session (another repo's OS-switch work,
 not this session's), and it was free, so the re-baseline #15 had been
 waiting on got taken while the window existed rather than requesting a
 dedicated switch for it.
 
-**MEASURED**, `scripts/safebench.sh yosemite-tiger 800x600`, demo `four`,
+**MEASURED**, `scripts/safebench.sh a G3 (Tiger) 800x600`, demo `four`,
 shipped production config (`autoexec-ppc750.cfg` + `autoexec-yosemite.cfg` +
 `autoexec-yosemite-darwin8.cfg`, i.e. `r_primitives 2` and nothing else
 OS-specific - Tiger carries no quality overlay), 3 runs, median of runs 2
@@ -225,7 +225,7 @@ perform within a few percent of each other at the same effects level; the
 real, large, and entirely intentional difference visible in the two
 *shipped* numbers is Panther spending its extra headroom on
 `autoexec-yosemite-darwin7.cfg`'s visual quality trade, not an unexplained
-OS or driver defect. That trade is deliberate (the file's own header: "the
+OS or driver defect. That trade is deliberate (file's own header: "the
 project rule is that above the floor effects beat frame rate") and correct
 to keep.
 

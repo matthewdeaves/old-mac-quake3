@@ -1,32 +1,11 @@
 #!/usr/bin/env bash
 #
-# build-gamedylibs-arm64.sh - build the three game modules (cgame, qagame, ui)
-# as native arm64 dylibs, the arm64 counterpart to build-gamedylibs.sh.
-#
-# RUNS HERE, on the orchestration Mac, for the same reason build-arm64.sh does.
-#
-# Why native and not the QVM, on this slice specifically
-# ------------------------------------------------------
-# On the other slices this is a real-compiler-over-JIT win: ppc and x86 both
-# have a QVM backend (vm_powerpc.c, vm_x86.c) so the bytecode is already
-# native by the time it runs. arm64 has no backend in this baseline, so a QVM
-# here drops to the plain interpreter and the engine says so on stdout
-# ("Architecture doesn't have a bytecode compiler, using interpreter").
-#
-# Measured on an M5, demo four, median of three: native 875 fps, interpreted
-# QVM 830 fps. The gap is small only because that demo is renderer-bound at
-# these rates.
-#
-# These dylibs did not work at all until the vmMain entry-point fix in
-# qcommon.h. The engine called vmMain through a variadic pointer while every
-# module defines it with named int parameters; that agrees on x86_64 and
-# PowerPC and does not on Apple arm64, where a variadic call passes everything
-# after the last NAMED argument on the stack while a non-variadic callee reads
-# x1-x7. The module got its command and garbage for every argument, which
-# surfaced as "CG_ConfigString: bad index: -274449096". docs/adr/0017.
-#
-# No lipo and no cpusubtype re-stamping here, unlike the ppc pair: arm64 has
-# one subtype and this produces one slice per module.
+# build-gamedylibs-arm64.sh - build cgame, qagame and ui as native arm64 dylibs
+# into build/gamedylibs/. Runs on an Apple Silicon workstation like
+# build-arm64.sh; the Intel cross-build host cannot make arm64. Why native and
+# not the QVM, and the vmMain fix these depend on: docs/adr/0017. Not lipo'd and
+# not re-stamped: arm64 has one subtype. Add before/after fps for a host to
+# docs/PROFILING.md before quoting a gain.
 #
 set -euo pipefail
 

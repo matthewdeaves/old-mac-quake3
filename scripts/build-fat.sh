@@ -22,7 +22,8 @@
 # regenerated, `build-fat.sh | tail -80` still reported exit 0. old-mac-quake3#67.
 #
 set -euo pipefail
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 PROJ_LOCAL="$(cd "$(dirname "$0")/.." && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -53,11 +54,10 @@ benchmarks/
 
 # Remote scratch dir for the lipo step, and the host claim, both undone on any exit.
 RDIR="/tmp/q3fat.$$"
-CLAIMED=
 RDIR_MADE=
 cleanup_exit() {
   [ -z "$RDIR_MADE" ] || ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "rm -rf $RDIR" >/dev/null 2>&1
-  [ -z "$CLAIMED" ] || "$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1
+  [ "${BUILD_HOST_CLAIMED:-0}" != 1 ] || "$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1
   return 0
 }
 trap cleanup_exit EXIT
@@ -65,44 +65,7 @@ trap cleanup_exit EXIT
 # Pin ONE Intel build host for the whole fat build and claim it up front, so all
 # four cross-built slices and the final lipo use the same mini and no sister project
 # (Q1/Q2/Half-Life) takes the box between slices. Explicit BUILD_HOST always wins.
-if [ -z "${BUILD_HOST:-}" ]; then
-  # Export a claim nonce BEFORE the acquire so the EXIT trap below releases with
-  # the same one. Without it the picker falls back to matching user@host:repo,
-  # which is identical for two sessions in this repo, and either could drop the
-  # other's lock. old-mac-build-host#7.
-  #
-  # It must be exported, not just set: the release runs from a trap, and if the
-  # nonce did not reach it the picker would meet a claim= it cannot match and
-  # strand the lock until the 90 minute reclaim. That round trip is the test.
-  export BENCH_LOCK_CLAIM="${BENCH_LOCK_CLAIM:-$$.$(date +%s).${RANDOM:-0}}"
-  BUILD_HOST="$(BUILD_LOCK_WAIT="${BUILD_LOCK_WAIT:-900}" \
-    "$HERE/pick-build-host.sh" --acquire "quake3 build-fat")" || {
-    echo "build-fat.sh: no free Intel build host; see scripts/pick-build-host.sh --status" >&2
-    exit 1
-  }
-  export BUILD_HOST
-  CLAIMED=1
-  echo "==> claimed build host: $BUILD_HOST (held for all four slices + lipo)"
-else
-  export BUILD_HOST
-  # A pre-set BUILD_HOST used to mean "trust that whoever set this already
-  # claimed it" with no way to tell an outer wrapper (fine) from a session
-  # pinning a host directly (not fine): the latter ran a real build with the
-  # lock never taken at all. Issue #34. BUILD_HOST_PRECLAIMED is the actual
-  # "an outer caller holds this" signal now; a session setting BUILD_HOST on
-  # its own does not set it, so it falls into the claim branch below.
-  if [ "${BUILD_HOST_PRECLAIMED:-0}" = 1 ]; then
-    echo "==> using pre-claimed build host: $BUILD_HOST"
-  else
-    export BENCH_LOCK_CLAIM="${BENCH_LOCK_CLAIM:-$$.$(date +%s).${RANDOM:-0}}"
-    "$HERE/pick-build-host.sh" --acquire-host "$BUILD_HOST" "quake3 build-fat" >/dev/null || {
-      echo "build-fat.sh: $BUILD_HOST is not available; see scripts/pick-build-host.sh --status $BUILD_HOST" >&2
-      exit 1
-    }
-    CLAIMED=1
-    echo "==> claimed caller-pinned build host: $BUILD_HOST (held for all four slices + lipo)"
-  fi
-fi
+claim_build_host "build-fat"
 # Tell the build.sh calls below the host is already claimed for this whole
 # run, whichever branch above got us here - same purpose as RETRO_BENCH_LOCK
 # elsewhere in this repo, scoped to the build-host picker instead.

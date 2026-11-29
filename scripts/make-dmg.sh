@@ -146,7 +146,7 @@ IMG="$STAGE/img"                       # becomes the .dmg root
 mkdir -p "$IMG"
 cp -a "$APP_SRC" "$IMG/ioquake3.app"
 
-# One-click quarantine/App-Translocation fix (issue: imac-2019 DMG launch,
+# One-click quarantine/App-Translocation fix (issue: the 2019 iMac DMG launch,
 # 2026-09-02). Fixes ioquake3.app IN PLACE wherever the user has dragged it
 # -- does not copy or install anything itself (reworked 2026-09-02 to match
 # quakespasm/alephone's convention, per the user's own direction: "the
@@ -259,6 +259,8 @@ EOF
 # crashed every G4). So after building, mount the finished image and md5 the
 # actual binaries inside it against the source. Retry on mismatch; fail loud.
 REMOTE="/tmp/ioq3-dmg-$VERSION"
+# shellcheck source=common.sh
+. "$REPO_ROOT/scripts/common.sh"
 # shellcheck source=rsync-extra.sh
 . "$REPO_ROOT/scripts/rsync-extra.sh"
 RSYNC_EXTRA="$(rsync_extra "$DMG_HOST")"
@@ -284,34 +286,38 @@ RSYNC_EXTRA="$(rsync_extra "$DMG_HOST")"
 # then each framework as a DIRECTORY (never by its inner binary path), then the
 # .app last. Signed here rather than on DMG_HOST, which is a Tiger G4 with no
 # codesign, and before the checksums so the byte verification hashes what ships.
-if command -v codesign >/dev/null 2>&1; then
-	echo "[make-dmg] ad-hoc code-signing the staged bundle"
-	SAPP="$IMG/ioquake3.app"
-	find "$SAPP" -type f \( -name '*.dylib' -o -name '*.so' \) -not -path '*.framework/*' -print0 2>/dev/null \
-	  | while IFS= read -r -d '' f; do codesign --force --sign - "$f" >/dev/null 2>&1 || true; done
-	for fw in "$SAPP"/Contents/MacOS/*.framework "$SAPP"/Contents/Frameworks/*.framework; do
-		[ -d "$fw" ] || continue
-		for stray in "$fw"/*; do
-			[ -L "$stray" ] && continue
-			[ "$(basename "$stray")" = "Versions" ] && continue
-			mkdir -p "$fw/Versions/A/Resources"
-			mv "$stray" "$fw/Versions/A/Resources/" 2>/dev/null || true
+sign_staged_bundle() {
+	if command -v codesign >/dev/null 2>&1; then
+		echo "[make-dmg] ad-hoc code-signing the staged bundle"
+		SAPP="$IMG/ioquake3.app"
+		find "$SAPP" -type f \( -name '*.dylib' -o -name '*.so' \) -not -path '*.framework/*' -print0 2>/dev/null \
+		  | while IFS= read -r -d '' f; do codesign --force --sign - "$f" >/dev/null 2>&1 || true; done
+		for fw in "$SAPP"/Contents/MacOS/*.framework "$SAPP"/Contents/Frameworks/*.framework; do
+			[ -d "$fw" ] || continue
+			for stray in "$fw"/*; do
+				[ -L "$stray" ] && continue
+				[ "$(basename "$stray")" = "Versions" ] && continue
+				mkdir -p "$fw/Versions/A/Resources"
+				mv "$stray" "$fw/Versions/A/Resources/" 2>/dev/null || true
+			done
+			codesign --force --sign - "$fw" >/dev/null 2>&1 || true
 		done
-		codesign --force --sign - "$fw" >/dev/null 2>&1 || true
-	done
-	codesign --force --sign - "$SAPP" >/dev/null 2>&1 || true
-	codesign -v "$SAPP" >/dev/null 2>&1 || {
-		echo "[make-dmg] FATAL: the .app bundle signature does not validate" >&2; exit 1; }
-	echo "[make-dmg] signatures verified on the bundle"
-else
-	echo "[make-dmg] WARN: no codesign here; the bundle will NOT run on Apple Silicon" >&2
-fi
+		codesign --force --sign - "$SAPP" >/dev/null 2>&1 || true
+		codesign -v "$SAPP" >/dev/null 2>&1 || {
+			echo "[make-dmg] FATAL: the .app bundle signature does not validate" >&2; exit 1; }
+		echo "[make-dmg] signatures verified on the bundle"
+	else
+		echo "[make-dmg] WARN: no codesign here; the bundle will NOT run on Apple Silicon" >&2
+	fi
+}
+sign_staged_bundle
 
 VERIFY_FILES=$( cd "$IMG" && find ioquake3.app/Contents/MacOS \
                   -type f \( -name 'ioquake3' -o -name '*.dylib' \) | LC_ALL=C sort )
 SRC_SUMS=$(cd "$IMG" && printf '%s\n' "$VERIFY_FILES" | while read -r f; do \
              [ -n "$f" ] || continue; \
              printf '%s  %s\n' "$(md5sum "$f" | cut -d' ' -f1)" "$f"; done)
+[ -n "$SRC_SUMS" ] || { echo "[make-dmg] FATAL: no binaries found to checksum in $IMG" >&2; exit 1; }
 echo "[make-dmg] end-to-end md5 verify covers $(printf '%s\n' "$VERIFY_FILES" | grep -c .) binaries"
 # Colon-separated so the whole list crosses ssh as ONE token with no whitespace
 # and no newlines in it. Passing it as a plain multi-path argument does not
@@ -324,41 +330,42 @@ VERIFY_LIST=$(printf '%s\n' "$VERIFY_FILES" | grep . | tr '\n' ':')
 
 mkdir -p "$REPO_ROOT/dist"
 
-attempt=0; verified=no
-while [ "$attempt" -lt 3 ]; do
-  attempt=$((attempt + 1))
-  echo "[make-dmg] attempt $attempt/3: ship staged image to $DMG_HOST and run hdiutil"
-  ssh "$DMG_HOST" "rm -rf '$REMOTE' && mkdir -p '$REMOTE'"
-  rsync -a $RSYNC_EXTRA -e 'ssh -o ServerAliveInterval=15' "$IMG/" "$DMG_HOST:$REMOTE/img/"
+package_and_verify() {
+  attempt=0; verified=no
+  while [ "$attempt" -lt 3 ]; do
+    attempt=$((attempt + 1))
+    echo "[make-dmg] attempt $attempt/3: ship staged image to $DMG_HOST and run hdiutil"
+    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "rm -rf '$REMOTE' && mkdir -p '$REMOTE'"
+    rsync -a $RSYNC_EXTRA -e "ssh ${SSH_OPTS[*]}" "$IMG/" "$DMG_HOST:$REMOTE/img/"
 
-  # Set the Finder bundle-bit HERE, on $DMG_HOST, AFTER the rsync above, not
-  # locally before it. VERIFIED on real hardware 2026-09-03 that hdiutil
-  # create -srcfolder preserves HFS+ Finder-info metadata end to end, but
-  # measured the same day that plain `rsync -a` (this line, no -E/xattr
-  # support) does NOT -- setting the bit locally and rsyncing it over lost
-  # it before hdiutil ever saw it (confirmed: the shipped DMG's app came out
-  # with the bit unset despite the local build log saying "kHasBundle SET").
-  # Same root cause as why deploy-dmg.sh/deploy.sh already need their own
-  # post-transfer set-bundle-bit call. Running it here, remotely, right
-  # before hdiutil packages $REMOTE/img, is what actually survives into the
-  # shipped image -- uses the fix-support/set-bundle-bit copy that rsync
-  # just carried over as part of img/, no separate transfer needed. Not
-  # fatal: Fix Launch Problems.command's own runtime step is still the
-  # fallback if this ever silently does nothing.
-  ssh "$DMG_HOST" "'$REMOTE/img/fix-support/set-bundle-bit' '$REMOTE/img/ioquake3.app'" || true
+    # Set the Finder bundle-bit HERE, on $DMG_HOST, AFTER the rsync above, not
+    # locally before it. VERIFIED on real hardware 2026-09-03 that hdiutil
+    # create -srcfolder preserves HFS+ Finder-info metadata end to end, but
+    # measured the same day that plain `rsync -a` (this line, no -E/xattr
+    # support) does NOT -- setting the bit locally and rsyncing it over lost
+    # it before hdiutil ever saw it (confirmed: the shipped DMG's app came out
+    # with the bit unset despite the local build log saying "kHasBundle SET").
+    # Same root cause as why deploy-dmg.sh/deploy.sh already need their own
+    # post-transfer set-bundle-bit call. Running it here, remotely, right
+    # before hdiutil packages $REMOTE/img, is what actually survives into the
+    # shipped image -- uses the fix-support/set-bundle-bit copy that rsync
+    # just carried over as part of img/, no separate transfer needed. Not
+    # fatal: Fix Launch Problems.command's own runtime step is still the
+    # fallback if this ever silently does nothing.
+    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "'$REMOTE/img/fix-support/set-bundle-bit' '$REMOTE/img/ioquake3.app'" || true
 
-  # UDZO = zlib-compressed read-only image; widest compatibility incl. Panther.
-  ssh "$DMG_HOST" "rm -f '$REMOTE/out.dmg' && \
-    hdiutil create -volname '$VOLNAME' -srcfolder '$REMOTE/img' \
-      -ov -format UDZO '$REMOTE/out.dmg' && \
-    hdiutil verify '$REMOTE/out.dmg' >/dev/null"
+    # UDZO = zlib-compressed read-only image; widest compatibility incl. Panther.
+    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "rm -f '$REMOTE/out.dmg' && \
+      hdiutil create -volname '$VOLNAME' -srcfolder '$REMOTE/img' \
+        -ov -format UDZO '$REMOTE/out.dmg' && \
+      hdiutil verify '$REMOTE/out.dmg' >/dev/null"
 
-  # md5 the binaries INSIDE the finished image (mount -> hash -> detach). Mount
-  # at a private mountpoint (not /Volumes) to dodge a stale same-name mount.
-  # The file list arrives colon-separated as $2, so there is exactly ONE copy of
-  # it (built above from what was actually staged) rather than a second
-  # hardcoded copy here to drift out of sync.
-  DMG_SUMS=$(ssh "$DMG_HOST" bash -s "$REMOTE" "$VERIFY_LIST" <<'REMOTE_EOF' || true
+    # md5 the binaries INSIDE the finished image (mount -> hash -> detach). Mount
+    # at a private mountpoint (not /Volumes) to dodge a stale same-name mount.
+    # The file list arrives colon-separated as $2, so there is exactly ONE copy of
+    # it (built above from what was actually staged) rather than a second
+    # hardcoded copy here to drift out of sync.
+    DMG_SUMS=$(ssh "${SSH_OPTS[@]}" "$DMG_HOST" bash -s "$REMOTE" "$VERIFY_LIST" <<'REMOTE_EOF'
 REM="$1"; LIST="$2"; MP="$REM/mnt"
 mkdir -p "$MP"
 hdiutil detach "$MP" >/dev/null 2>&1 || true
@@ -373,12 +380,14 @@ done
 IFS=$OIFS
 hdiutil detach "$MP" >/dev/null 2>&1 || hdiutil detach -force "$MP" >/dev/null 2>&1 || true
 REMOTE_EOF
-)
-  if [ "$DMG_SUMS" = "$SRC_SUMS" ]; then verified=yes; break; fi
-  echo "[make-dmg] WARNING: DMG contents differ from source (attempt $attempt) — retrying" >&2
-  echo "--- source ---"; echo "$SRC_SUMS"
-  echo "--- in dmg ---"; echo "$DMG_SUMS"
-done
+) || { echo "[make-dmg] WARNING: checksum capture failed on $DMG_HOST (attempt $attempt)" >&2; DMG_SUMS=""; }
+    if [ -n "$DMG_SUMS" ] && [ "$DMG_SUMS" = "$SRC_SUMS" ]; then verified=yes; break; fi
+    echo "[make-dmg] WARNING: DMG contents differ from source (attempt $attempt) — retrying" >&2
+    echo "--- source ---"; echo "$SRC_SUMS"
+    echo "--- in dmg ---"; echo "$DMG_SUMS"
+  done
+}
+package_and_verify
 
 [ "$verified" = yes ] || {
   echo "[make-dmg] FATAL: could not produce an uncorrupted DMG after $attempt attempts on $DMG_HOST." >&2
@@ -388,12 +397,12 @@ done
 echo "[make-dmg] verified: ioquake3 + libSDL-1.2.0.dylib inside the DMG match source byte-for-byte"
 
 # Fetch, then verify scp didn't corrupt the container either.
-scp -q "$DMG_HOST:$REMOTE/out.dmg" "$OUT"
-RMT_DMG_MD5=$(ssh "$DMG_HOST" "md5 '$REMOTE/out.dmg' | awk '{print \$NF}'")
+scp -q "${SSH_OPTS[@]}" "$DMG_HOST:$REMOTE/out.dmg" "$OUT"
+RMT_DMG_MD5=$(ssh "${SSH_OPTS[@]}" "$DMG_HOST" "md5 '$REMOTE/out.dmg' | awk '{print \$NF}'")
 LCL_DMG_MD5=$(md5sum "$OUT" | cut -d' ' -f1)
 [ "$RMT_DMG_MD5" = "$LCL_DMG_MD5" ] || {
   echo "[make-dmg] FATAL: scp corrupted $OUT ($RMT_DMG_MD5 != $LCL_DMG_MD5)" >&2; exit 1; }
-ssh "$DMG_HOST" "rm -rf '$REMOTE'" 2>/dev/null || true
+ssh "${SSH_OPTS[@]}" "$DMG_HOST" "rm -rf '$REMOTE'" 2>/dev/null || true
 
 echo "[make-dmg] OK — $OUT (contents verified byte-identical to source)"
 ls -lh "$OUT"

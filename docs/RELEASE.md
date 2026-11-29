@@ -7,7 +7,7 @@ The gate is `scripts/release-check.sh`. It refuses to pass until a human has
 confirmed the one thing that cannot be automated here.
 
 ```sh
-scripts/release-check.sh v0.6.4 mini-g4 yosemite mini-intel
+scripts/release-check.sh v0.6.4 <host> <host> <host>
 ```
 
 ## Why there is a manual step
@@ -43,7 +43,7 @@ one.
 
 | # | Check | Automated |
 |---|---|---|
-| 1 | the disk image exists | yes |
+| 1 | disk image exists | yes |
 | 2 | every slice present, no generic `ppc` member | yes |
 | 3 | no debug readouts left on in any shipped config | yes |
 | 4a | each machine has the expected version installed | yes |

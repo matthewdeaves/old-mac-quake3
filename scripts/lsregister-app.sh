@@ -7,7 +7,7 @@
 #
 # WHY THIS EXISTS
 #
-# bench.sh, safebench.sh, screenshot.sh and smoke-dmg.sh all launch the engine by
+# safebench.sh, screenshot.sh and smoke-dmg.sh all launch the engine by
 # exec'ing the Mach-O directly over ssh — they never go through LaunchServices,
 # because they need one ssh session that outlives the app (see scripts/CLAUDE.md).
 #
@@ -20,7 +20,7 @@
 # then refuse to open a perfectly good app with "damaged or incomplete".
 # Load-time linkage is fine: libSDL-1.2.0.dylib sits in the same bundle and is
 # resolved by dyld via @executable_path without provoking any of this.
-# Measured on mini-intel 2026-07-26:
+# Measured on the Lion mini 2026-07-26:
 #
 #     after deploy.sh          executable: Contents/MacOS/ioquake3
 #     after ONE smoke-dmg run  executable:            <- blank
@@ -44,15 +44,17 @@ MACHINE="${1:?usage: $0 <machine> [--quiet]}"
 # shellcheck source=claim-self.sh
 . "$(dirname "${BASH_SOURCE[0]}")/claim-self.sh"
 claim_self "$MACHINE" "lsregister-app" "$0" "$@"
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 QUIET="${2:-}"
 REMOTE_DIR="/Applications/Quake3"
 
 say() { [ "$QUIET" = "--quiet" ] || echo "$@"; }
 
 # lsregister moved into CoreServices.framework at 10.5; Panther and Tiger keep it
-# under ApplicationServices. Both paths are tried — confirmed present on yosemite
-# (10.3.9) and quicksilver (10.4.11).
-OUT="$(ssh -o ConnectTimeout=15 "$MACHINE" "
+# under ApplicationServices. Both paths are tried — confirmed present on the G3
+# (10.3.9) and the 733 MHz G4 (10.4.11).
+OUT="$(ssh "${SSH_OPTS[@]}" "$MACHINE" "
   for lsr in \
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
     /System/Library/Frameworks/ApplicationServices.framework/Frameworks/LaunchServices.framework/Support/lsregister; do
@@ -71,13 +73,13 @@ OUT="$(ssh -o ConnectTimeout=15 "$MACHINE" "
       #              -pad----hn----------!            v0  ioquake3
       #              Contents/Resources/ioquake3.icns     org.ioquake...
       #              Contents/MacOS/ioquake3              106610, 106626, Mach-O
-      #              V00000008 /Users/mini/Desktop/quake3/ioquake3.app
+      #              V00000008 /Users/<user>/Desktop/quake3/ioquake3.app
       #
       # So the labelled parse finds nothing on 10.3 no matter how healthy the
       # record is, and this script called every Panther box BLANK. That is not
       # a cosmetic false alarm: release-check.sh matches on the warning text, so
       # a G3 in the machine list failed a release for a record that was fine.
-      # Measured on yosemite 2026-08-21: labelled parse empty, block parse
+      # Measured on the G3 2026-08-21: labelled parse empty, block parse
       # returns Contents/MacOS/ioquake3.
       #
       # Try the labelled form, fall back to the block form. Paragraph mode finds

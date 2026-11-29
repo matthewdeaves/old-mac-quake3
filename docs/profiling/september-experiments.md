@@ -7,27 +7,27 @@ Read the requested and effective settings with each result.
 ## Quality and renderer experiments, 2026-09-22
 
 Native desktop resolutions were read from the machines before testing. These
-results supersede the old 1680x1050 mini-g4 assumptions for its current display.
+results supersede the old 1680x1050 the G4 mini assumptions for its current display.
 Each row below uses three alternating runs, with the median of runs 2 and 3.
 Raw logs and matched-frame screenshots are under `benchmarks/raw/20260922-*`.
 Screenshots run separately from timing and are not FPS samples.
 
 | Machine / resolution | Change | Runs | Median 2,3 |
 |---|---|---|---:|
-| mini-g4 / 1024x768 | bilinear mip filtering | 44.8 / 74.4 / 73.9 | 74.15 |
-| mini-g4 / 1024x768 | trilinear mip filtering | 74.8 / 74.6 / 75.1 | 74.85 |
-| mini-g4 / 1024x768 | post-flare finish, existing behavior | 74.1 / 75.4 / 75.3 | 75.35 |
-| mini-g4 / 1024x768 | suppress post-flare finish | 74.5 / 74.5 / 74.9 | 74.70 |
-| mini-sl / 1920x1080 | existing moderate texture/light settings | 121.3 / 121.1 / 121.5 | 121.30 |
-| mini-sl / 1920x1080 | full textures, dynamic lights, 8x AF, trilinear, 2x AA; flare interval 1 | 20.6 / 20.2 / 20.3 | 20.25 |
-| mini-sl / 1920x1080 | same quality, no AA; flare interval 8 | 123.8 / 116.8 / 121.6 | 119.20 |
-| mini-sl / 1920x1080 | same quality, 2x AA; flare interval 8 | 50.7 / 50.1 / 50.5 | 50.30 |
+| G4 mini / 1024x768 | bilinear mip filtering | 44.8 / 74.4 / 73.9 | 74.15 |
+| G4 mini / 1024x768 | trilinear mip filtering | 74.8 / 74.6 / 75.1 | 74.85 |
+| G4 mini / 1024x768 | post-flare finish, existing behavior | 74.1 / 75.4 / 75.3 | 75.35 |
+| G4 mini / 1024x768 | suppress post-flare finish | 74.5 / 74.5 / 74.9 | 74.70 |
+| Snow Leopard mini / 1920x1080 | existing moderate texture/light settings | 121.3 / 121.1 / 121.5 | 121.30 |
+| Snow Leopard mini / 1920x1080 | full textures, dynamic lights, 8x AF, trilinear, 2x AA; flare interval 1 | 20.6 / 20.2 / 20.3 | 20.25 |
+| Snow Leopard mini / 1920x1080 | same quality, no AA; flare interval 8 | 123.8 / 116.8 / 121.6 | 119.20 |
+| Snow Leopard mini / 1920x1080 | same quality, 2x AA; flare interval 8 | 50.7 / 50.1 / 50.5 | 50.30 |
 | Apple M5 / 2560x1080 | copied texture coordinates | 230.0 / 237.5 / 221.2 | 229.35 |
 | Apple M5 / 2560x1080 | direct texture coordinates | 240.1 / 237.3 / 226.2 | 231.75 |
 
 ## Keep: G4 filtering and GeForce 9400 quality
 
-The mini-g4's trilinear change has no measurable FPS cost. Matched screenshots
+The the G4 mini's trilinear change has no measurable FPS cost. Matched screenshots
 show the same geometry and lighting with smoother texture filtering. Keep it
 in `autoexec-mini-g4.cfg`. The anomalous first baseline run is retained in the
 raw data and excluded by the normal warm-up rule.
@@ -49,7 +49,7 @@ a local harness error; it rendered all 1260 frames and shut down normally.
 ## Code candidates, disabled unless hardware measurements justify them
 
 The tested `r_flareNoFinish` candidate preserved `r_finish 0`'s suppression of the swap-time finish
-after flare depth readback. The readback and fade remain intact. The mini-g4
+after flare depth readback. The readback and fade remain intact. The the G4 mini
 comparison was negative: no separable improvement. The code was reverted after
 the G3 comparison also showed no clear benefit. Its historical unit harness
 exercised visibility, fades, readback and all finish modes.
@@ -107,13 +107,13 @@ plasma particles. These are configuration changes, not newly written effects.
 
 | Machine | Paired change | Baseline FPS | Candidate FPS | Decision |
 |---|---|---:|---:|---|
-| yosemite | expanded weapon effects | 26.05 | 25.95 | within 20 FPS budget |
-| mini-g4 | expanded weapon effects | 77.85 | 77.25 | keep |
-| mini-g4 | curves 8/250 to 4/1000, expanded effects on | 77.15 | 76.90 | keep |
-| mini-sl | expanded weapon effects | 118.45 | 122.80 | keep effects, do not claim speedup |
-| mini-sl | curves 4/250 to 1/10000, expanded effects on | 120.45 | 120.40 | keep |
+| G3 | expanded weapon effects | 26.05 | 25.95 | within 20 FPS budget |
+| G4 mini | expanded weapon effects | 77.85 | 77.25 | keep |
+| G4 mini | curves 8/250 to 4/1000, expanded effects on | 77.15 | 76.90 | keep |
+| Snow Leopard mini | expanded weapon effects | 118.45 | 122.80 | keep effects, do not claim speedup |
+| Snow Leopard mini | curves 4/250 to 1/10000, expanded effects on | 120.45 | 120.40 | keep |
 | Apple M5 | expanded weapon effects | 380.95 | 378.05 | keep |
-| imac-g5 | expanded effects, curves 1/10000, AF16, retaining 2x AA | 38.25 | 36.95 | within quality budget |
+| G5 iMac | expanded effects, curves 1/10000, AF16, retaining 2x AA | 38.25 | 36.95 | within quality budget |
 
 Curve pairs are `r_subdivisions/r_lodCurveError`. The G3, G4, G5 and GeForce 9400
 final-quality captures retain textured world geometry and lighting. Weapon
@@ -244,7 +244,7 @@ both PowerPC slices compiled. Hardware results did not justify keeping it:
 
 | Machine | Off runs | On runs | Medians 2,3 |
 |---|---|---|---|
-| G3 yosemite | 24.5/21.6/20.8 | 22.8/21.6/20.8 | 21.20 / 21.20 |
+| G3 the G3 | 24.5/21.6/20.8 | 22.8/21.6/20.8 | 21.20 / 21.20 |
 | G4 mini | 76.8/74.0/69.2 | 72.1/73.2/72.8 | 71.60 / 73.00 |
 
 The G3's later pairs tie. On G4, the first two pairs favor the old path and the
@@ -252,7 +252,7 @@ last baseline slows sharply. Do not interpret that median difference as a
 repeatable improvement. Removed the experiment and its test in 5b488953.
 No candidate screenshots were needed for retention because the code was dropped.
 
-The fat app from 0dbbc761 was installed on workstation, yosemite and mini-g4.
+The fat app from 0dbbc761 was installed on workstation, the G3 and the G4 mini.
 The installed arm64 member was extracted, compared byte-for-byte to the signed
 native build, and passed signature verification. Whole-app verification is a
 different check and fails on the unsigned legacy components. An obsolete

@@ -32,15 +32,15 @@ compile-time macros:
 
 Each baseline is tuned for the **weakest** machine that can load that slice, so
 an unrecognised Mac gets something playable rather than something aspirational.
-The `ppc7400` baseline is built around sawtooth's GeForce2 MX, the slowest GPU
+The `ppc7400` baseline is built around the AGP G4's GeForce2 MX, the slowest GPU
 of any G4 here, and pins 1024x768.
 
 **Layer 2, per-machine overlay.** `sysctl hw.model` is looked up in
 `com_machineMap`; on a hit that machine's `autoexec-<machine>.cfg` is applied on
-top. A miss keeps the baseline. Mapped today: `PowerMac1,1` (yosemite),
-`PowerMac3,1` (sawtooth), `PowerMac3,5` (quicksilver), `PowerMac10,1` (mini-g4),
-`PowerMac8,1` / `8,2` / `12,1` (iMac G5), `Macmini2,1` (mini-intel), `iMac19,1`
-(imac-2019). All ten cfgs are bundled into `Resources/` by `make-app.sh`.
+top. A miss keeps the baseline. Mapped today: `PowerMac1,1` (G3),
+`PowerMac3,1` (AGP G4), `PowerMac3,5` (733 MHz G4), `PowerMac10,1` (G4 mini),
+`PowerMac8,1` / `8,2` / `12,1` (iMac G5), `Macmini2,1` (Lion mini), `iMac19,1`
+(2019 iMac). All ten cfgs are bundled into `Resources/` by `make-app.sh`.
 
 **Amendment 2026-09-23 (#62), GPU tier between the two layers.**
 `Com_GpuTierConfig()` asks CGL for the main display's accelerated renderer
@@ -56,7 +56,7 @@ overlay (`autoexec-<machine>-darwin<N>.cfg`) is applied last.
 scripts pass it, so their own `+set` overrides own the run outright - that is
 what makes bench rows comparable across commits.
 
-Validated on yosemite: with no `baseq3/autoexec.cfg` present, the `.app`
+Validated on the G3: with no `baseq3/autoexec.cfg` present, the `.app`
 self-applied its settings purely from `PowerMac1,1`.
 
 ## Deliberate divergence, no iMac G4 / eMac profile
@@ -68,7 +68,7 @@ that is a decision rather than a gap (recorded in `com_machineMap`).
 Those ports need it because their G4 baselines ask for more than a sunflower
 iMac can deliver. This port's `ppc7400` baseline is already the conservative
 one - 1024x768, `r_picmip 1`, no anisotropic filtering, tuned around a GeForce2
-MX - and every iMac G4 and eMac is at least as fast as sawtooth, so a dedicated
+MX - and every iMac G4 and eMac is at least as fast as the AGP G4, so a dedicated
 cfg would be a byte-for-byte copy.
 
 Pinning 1024x768 rather than the panel's native resolution is also right here:

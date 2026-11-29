@@ -20,7 +20,7 @@ EOF
 out="$(classify_join_log "$tmp/ok.log" "132.145.70.106:27960")"
 [[ "$out" == PASS:* ]]
 
-# MEASURED 2026-09-13 (yosemite-tiger): a real successful join whose LAST
+# MEASURED 2026-09-13 (a G3 (Tiger)): a real successful join whose LAST
 # "resolved to" line is the authorize server's own, from a resend that fired
 # after the join already completed. Must still PASS on CL_InitCGame alone.
 cat > "$tmp/ok-with-authorize-noise.log" <<'EOF'

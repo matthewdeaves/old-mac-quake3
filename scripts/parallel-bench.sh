@@ -42,6 +42,10 @@ done
 [ "${#ALL[@]}" -gt 0 ] || { echo "usage: parallel-bench.sh [--quick] [--reset] [--no-<host>] <host>..." >&2; exit 2; }
 [ "$QUICK" = 1 ] && { read -r -a DEMOS <<< "${DEMO_QUICK:-four}"; RESES=(1024x768); }
 
+# shellcheck source=common.sh
+. "$HERE/common.sh"
+for m in "${ALL[@]}"; do for res in "${RESES[@]}"; do res_guard "$m" "$res"; done; done
+
 if [ "$RESET" = 1 ] && [ -f "$CSV" ]; then
   cp "$CSV" "$CSV.bak.$(date -u +%Y%m%dT%H%M%SZ)"
   rm -f "$CSV" "$RAWDIR"/* 2>/dev/null || true

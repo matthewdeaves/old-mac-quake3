@@ -10,7 +10,7 @@
 # WHY: the stock ppc build already JIT-compiles the QVM bytecode to native PPC
 # (vm_powerpc.c, vm_cgame/game/ui default "2"=VMI_COMPILED), so this is NOT an
 # "interpreter -> native" win — it's a real-compiler-over-JIT + dropped-QVM-
-# sandbox-masking win, measured at +1.3% fps on quicksilver (see docs/PROFILING.md).
+# sandbox-masking win, measured at +1.3% fps on the 733 MHz G4 (see docs/PROFILING.md).
 #
 # make-app.sh drops these into ioquake3.app/Contents/MacOS/baseq3/. On macOS that
 # path is fs_apppath/baseq3 (files.c #ifdef MACOS_X), a search dir that FS_FindVM
@@ -20,7 +20,7 @@
 # QVM if a dylib is missing, wrong-arch, or the client is on a pure server
 # (!fs_numServerPaks). So the single fat .app self-selects and degrades safely.
 #
-# Mirrors build-fat.sh: per-slice flags match build.sh; lipo runs on mini-intel
+# Mirrors build-fat.sh: per-slice flags match build.sh; lipo runs on the Lion mini
 # (no lipo on Linux); ppc cpusubtypes are re-stamped (ppc750=9, ppc7400=10) before
 # lipo so a G3 loads the no-AltiVec slice and a G4 the AltiVec one. Every stamp is
 # then asserted with lipo — never assume the compiler got it right.
@@ -43,25 +43,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # Modern lipo prints PowerPC slices as "unknown" (#57); read the headers instead.
 # shellcheck source=scripts/macho-archs.sh
 . "$HERE/macho-archs.sh"
-BUILD_HOST_CLAIMED=0
-if [ -z "${BUILD_HOST:-}" ]; then
-  # Export a claim nonce BEFORE the acquire so the EXIT trap below releases with
-  # the same one. Without it the picker falls back to matching user@host:repo,
-  # which is identical for two sessions in this repo, and either could drop the
-  # other's lock. old-mac-build-host#7.
-  #
-  # It must be exported, not just set: the release runs from a trap, and if the
-  # nonce did not reach it the picker would meet a claim= it cannot match and
-  # strand the lock until the 90 minute reclaim. That round trip is the test.
-  export BENCH_LOCK_CLAIM="${BENCH_LOCK_CLAIM:-$$.$(date +%s).${RANDOM:-0}}"
-  BUILD_HOST="$(BUILD_LOCK_WAIT="${BUILD_LOCK_WAIT:-900}" \
-    "$HERE/pick-build-host.sh" --acquire "quake3 build-gamedylibs")" || {
-    echo "build-gamedylibs: no free Intel build host; see scripts/pick-build-host.sh --status" >&2
-    exit 1
-  }
-  BUILD_HOST_CLAIMED=1
-  echo "==> claimed build host: $BUILD_HOST (held for all three slices + lipo)"
-fi
+# shellcheck source=common.sh
+. "$HERE/common.sh"
+claim_build_host "build-gamedylibs"
 trap '[ -z "${LOCK_HELD:-}" ] || rm -rf "$LOCK"; [ "$BUILD_HOST_CLAIMED" = 1 ] && "$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
 PROJ_LOCAL="$(cd "$(dirname "$0")/.." && pwd)"
 # Same owned child as build.sh; see the note there before changing it.
@@ -75,18 +59,7 @@ OUT="$PROJ_LOCAL/build/gamedylibs"
 MODS="cgame qagame ui"
 
 mkdir -p "$OUT"
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
-# mkdir lock (flock is absent on macOS); a lock whose owner pid is gone is reclaimed.
-lock_acquire() {
-  local dir="$1" waited=0 max="$2"
-  until mkdir "$dir" 2>/dev/null; do
-    if [ -s "$dir/pid" ] && ! kill -0 "$(cat "$dir/pid")" 2>/dev/null; then rm -rf "$dir"; continue; fi
-    [ "$waited" -lt "$max" ] || return 1
-    sleep 2; waited=$((waited + 2))
-  done
-  echo $$ > "$dir/pid"
-}
 lock_acquire "$LOCK" 900 || { echo "build-gamedylibs: lock timeout on $LOCK"; exit 1; }
 LOCK_HELD=1
 
@@ -96,7 +69,7 @@ rsync_tree() {
     --exclude='.venv/' --exclude='.claude/' --exclude='*.o' --exclude='*.d' "$PROJ_LOCAL/" "$BUILD_HOST:$PROJ_REMOTE/"
 }
 
-# $1=target(g3|g4|lion) — build the three game dylibs for one slice on mini-intel,
+# $1=target(g3|g4|lion) — build the three game dylibs for one slice on the Lion mini,
 # pull them to $OUT/<mod><tag>.dylib and (for ppc) re-stamp the cpusubtype.
 build_slice() {
   local T="$1" ARCH CC SDK CPUFLAGS tag stamp want

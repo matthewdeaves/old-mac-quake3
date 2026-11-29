@@ -11,8 +11,8 @@ Status: accepted
 
 Benching a fullscreen GL app on 2000-era Mac GPUs over ssh is three problems at
 once, and getting any of them wrong wedges a machine nobody is there to reset.
-Four Macs have needed power-button resets in this project, and quicksilver,
-mini-intel and the G5 have each needed reboots during bench rounds.
+Four Macs have needed power-button resets in this project, and the 733 MHz G4,
+the Lion mini and the G5 have each needed reboots during bench rounds.
 
 **Hardware hazards, all observed:**
 
@@ -20,7 +20,7 @@ mini-intel and the G5 have each needed reboots during bench rounds.
    mid mode-set leaves the Rage 128 / R200 / R300 / GMA display corrupted -
    black screen, manual reset. The GPUs also reject or letterbox non-native
    modes: the game came up **windowed** on the G5 and **pillarboxed** on
-   quicksilver. **The G5's Leopard R300 driver hard-hangs the OS on a
+   the 733 MHz G4. **The G5's Leopard R300 driver hard-hangs the OS on a
    mode switch**, which is why the G5 is captured and benched only at its
    native 1440x900.
 2. **`killall -KILL` on a rendering fullscreen ioquake3 wedges the GPU driver.**
@@ -50,8 +50,8 @@ quits itself.** Encoded in `scripts/safebench.sh` and `scripts/bench.sh`.
 
 - **ONE session.** The engine is backgrounded but the *same* session stays alive
   polling the log. Keeping the session open is what lets it render.
-- **Native desktop resolution only** - quicksilver and mini-g4 1680x1050,
-  imac-g5 1440x900, mini-intel 1920x1080, yosemite 800x600, sawtooth 1024x768.
+- **Native desktop resolution only** - the 733 MHz G4 and the G4 mini 1680x1050,
+  the G5 iMac 1440x900, the Lion mini 1920x1080, the G3 800x600, the AGP G4 1024x768.
   At native res the fullscreen set is a *same-mode* set, no mode switch, which
   is the only fullscreen these GPUs survive cleanly, and it fills the panel.
 - **`+set nextdemo quit`.** When a timedemo finishes, `CL_DemoCompleted()`
@@ -123,8 +123,8 @@ six machines had the setup installed on 2026-07-05.
 - `parallel-bench.sh` resolves the commit once and exports it, so side commits
   during a long run cannot drift the row tags; CSV appends are under `PIPE_BUF`
   so concurrent legs are safe.
-- **`yosemite` and `yosemite-tiger` are one Mac**, the G3 booted from its 10.3.9
-  or its 10.4.11 partition. `parallel-bench.sh` skips `yosemite-tiger` by
+- **the G3 and a G3 (Tiger) are one Mac**, the G3 booted from its 10.3.9
+  or its 10.4.11 partition. `parallel-bench.sh` skips a G3 (Tiger) by
   default; opt in explicitly.
 
 ## Consequences
@@ -143,11 +143,11 @@ six machines had the setup installed on 2026-07-05.
 **Operational notes**
 
 - **Panther's `/bin/sleep` is integer-only** - `sleep 0.2` returns instantly.
-  Poll loops on yosemite use `sleep 1`.
-- **yosemite rsync needs `--protocol=29`** (Panther ships rsync 2.5.x).
-- **`mini-intel` sleeps aggressively** - "No route to host" means asleep; wake
+  Poll loops on the G3 use `sleep 1`.
+- **the G3 needs rsync `--protocol=29`** (Panther ships rsync 2.5.x).
+- **the Lion mini sleeps aggressively** - "No route to host" means asleep; wake
   and retry.
-- **imac-g5 ssh is flaky under back-to-back benching**, roughly 1 in 3
+- **the G5 iMac ssh is flaky under back-to-back benching**, roughly 1 in 3
   ("unreachable", or a launch that writes no fps line). It always recovers on a
   short re-poll; not a wedge, no reboot needed. Run samples one at a time.
 - Old-Mac ssh needs legacy crypto; `~/.ssh/config` carries the `+ssh-rsa` and

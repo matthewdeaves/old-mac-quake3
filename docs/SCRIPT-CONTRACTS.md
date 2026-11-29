@@ -27,7 +27,7 @@ they bite inside these scripts.
   `ppc7400`, `-lion` -> `x86_64`. The build's own `lipo` assertion is the real
   guard. `docs/adr/0003`
 - **Never modify** the read-only Q3 install at
-  `mini-intel:/Users/mini/Games/ioquake3/`, or the shared `/Developer/SDKs`.
+  the Lion mini's `~/Games/ioquake3/`, or the shared `/Developer/SDKs`.
 
 ## Machine and process gotchas
 
@@ -55,8 +55,8 @@ they bite inside these scripts.
   truncates at 79 columns. Use `killall -0 <name>` or `ps -axc -o pid,ucomm`.
 - **Panther `/bin/sleep` is integer-only** - `sleep 0.2` returns instantly. Poll
   loops use `sleep 1`.
-- **yosemite rsync needs `--protocol=29`** (Panther ships rsync 2.5.x).
-- **`mini-intel` sleeps** - "No route to host" means asleep; wake and retry.
+- **the G3 needs rsync `--protocol=29`** (Panther ships rsync 2.5.x).
+- **the Lion mini sleeps** - "No route to host" means asleep; wake and retry.
 - Any script that direct-execs the engine must call `lsregister-app.sh` on the
   way out. `docs/adr/0010`
 

@@ -29,7 +29,8 @@ if [ ${#HOSTS[@]} -eq 0 ]; then
     while IFS= read -r h; do HOSTS+=("$h"); done < <("$REPO_ROOT/scripts/shared.sh" fleet-hosts.sh --role bench)
 fi
 [ ${#HOSTS[@]} -gt 0 ] || { echo "install-host-tools: no hosts" >&2; exit 2; }
-SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 # Claim each machine before touching it, and release it again before moving on.
 #

@@ -24,7 +24,7 @@ host holding a local copy the way the whole bench fleet already does.
 
 ## Decision
 
-**The arm64 workstation, and `imac-2019`, are QA hosts like any bench Mac and
+**The arm64 workstation, and the 2019 iMac, are QA hosts like any bench Mac and
 may hold a staged copy of `baseq3` for launch testing.** This does not amend
 ADR 0011's shipping decision; it clarifies that ADR 0011 was never a
 restriction on QA hosts in the first place - the vintage fleet has staged
@@ -32,25 +32,25 @@ restriction on QA hosts in the first place - the vintage fleet has staged
 and this only extends that same pattern to the two non-vintage QA hosts.
 
 - Source and rules are unchanged: the reference copy is the read-only install
-  at `mini-intel:/Users/mini/Games/ioquake3/` (never modified), staged at
-  `mini-intel:~/Desktop/quake3/baseq3/`, relayed by `distribute-data.sh`,
+  at the Lion mini's `~/Games/ioquake3/` (never modified), staged at
+  `the Lion mini:~/Desktop/quake3/baseq3/`, relayed by `distribute-data.sh`,
   pk3s only.
 - `distribute-data.sh` now accepts `workstation` as a target. Every other
   target is ssh+rsync to a remote host; `workstation` is this same machine
   (no sshd, no hostkey - `pick-bench-host.sh`'s `LOCAL_ALIASES`), so it ships
-  via a local copy into `$HOME/Desktop/quake3/baseq3` instead. `imac-2019`
+  via a local copy into `$HOME/Desktop/quake3/baseq3` instead. the 2019 iMac
   needed no change - it was already a valid remote target.
-- No new asset path layout was needed: the workstation and `imac-2019` use the
+- No new asset path layout was needed: the workstation and the 2019 iMac use the
   identical `~/Desktop/quake3/baseq3` layout every other bench Mac uses.
   Measured by reading `distribute-data.sh` and `pick-bench-host.sh` together;
   the only gap was the missing `workstation` case arm, now added.
 - The repo itself still ships no assets, has none checked in, and
-  `build/baseq3-cache` (the relay cache) stays gitignored. That constraint is
+  `build/baseq3-cache` (relay cache) stays gitignored. That constraint is
   untouched.
 
 ## Consequences
 
-**Gained**: the workstation and `imac-2019` can be provisioned with QA data
+**Gained**: the workstation and the 2019 iMac can be provisioned with QA data
 the same way as the rest of the fleet, one `distribute-data.sh workstation`
 call, needed for #37's launch QA matrix to cover every machine including the
 two non-vintage hosts.

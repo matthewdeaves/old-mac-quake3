@@ -17,7 +17,7 @@ there is no fallback to a lower slice. A G4 running Panther is handed the
 `ppc7400` slice because it is a 7400, whatever OS floor that slice was built at.
 
 The port originally built each slice against "the SDK of the OS that machine
-runs": g3 against 10.3.9 because yosemite runs Panther, g4 against 10.4u because
+runs": g3 against 10.3.9 because the G3 runs Panther, g4 against 10.4u because
 all three G4s run Tiger, Intel at min 10.7 because the build host is a Lion mini.
 That reads as careful matching and is backwards - it made the `ppc7400` slice
 unlaunchable on any G4 or G5 running Panther, and the same bug was present in the
@@ -67,13 +67,13 @@ harness with the per-machine auto-config off (`+set com_archAutoexec 0`). Old
 
 | Machine | Before | After |
 |---|---:|---:|
-| quicksilver (G4 / Radeon 9000) 1680x1050 | 41.65 | 41.40 |
-| mini-g4 (Radeon 9200) 1680x1050 | 27.55-30.00 † | 27.60 |
-| mini-intel (Lion / GMA 950) 1920x1080 | 41.20 | 42.00 |
+| 733 MHz G4 (G4 / Radeon 9000) 1680x1050 | 41.65 | 41.40 |
+| G4 mini (Radeon 9200) 1680x1050 | 27.55-30.00 † | 27.60 |
+| Lion mini (Lion / GMA 950) 1920x1080 | 41.20 | 42.00 |
 
 † Four passes at the same commit recorded 27.55, 27.90, 27.90 and 30.00, so the
-mini-g4 row is a range rather than a figure and is a weaker comparison than the
-other two. Run-to-run spread within one pass is about +/-0.3 fps, so quicksilver
+the G4 mini row is a range rather than a figure and is a weaker comparison than the
+other two. Run-to-run spread within one pass is about +/-0.3 fps, so the 733 MHz G4
 and the Intel mini are ties.
 
 **AltiVec survives the SDK change.** The g4 slice disassembles to *exactly* 165

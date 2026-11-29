@@ -43,6 +43,8 @@ jobs:
         run: tests/test-macho-archs.sh
       - name: Host script helpers
         run: tests/test-host-scripts.sh
+      - name: Shim forwarding
+        run: tests/test-shims.sh
       - name: Python tests (exit 77 means skipped)
         run: |
           for t in tests/*.py; do

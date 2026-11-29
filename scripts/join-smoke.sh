@@ -36,7 +36,8 @@ claim_self "$HOST" "join-smoke" "$0" "$HOST" "$ADDR"
 
 WAIT_SECS="${JOIN_WAIT:-25}"
 LOCAL_LOG="$(mktemp)"
-trap 'rm -f "$LOCAL_LOG"' EXIT
+# The direct-exec path leaves launch-game.sh's /tmp log on the host; remove it on every exit.
+trap 'rm -f "$LOCAL_LOG"; [ "${OPEN_ARGS_OK:-1}" = 1 ] || "$HERE/launch-game.sh" --cleanup "$HOST" ioquake3 >/dev/null 2>&1 || true' EXIT
 
 if [ "$HOST" = workstation ]; then
   BUSY="$(ps ax 2>/dev/null | grep -i ioquake3 | grep -v grep || true)"

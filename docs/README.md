@@ -42,7 +42,6 @@ their evidence live in [`adr/`](adr/).
   measured result, wins and negatives, per machine class.
 - [`KNOBS.md`](KNOBS.md) - the cvar and cmdline inventory used for tuning.
 - [`BUILD-FACTS.md`](BUILD-FACTS.md) - slices, build facts and traps.
-- [`TICKETING.md`](TICKETING.md) - tickets, claims, cross-repo rules.
 - [`RENDERER-DIFF-REVIEW.md`](RENDERER-DIFF-REVIEW.md) - upstream ioq3 diff triage and which fixes landed.
 - [`VM-TIGER.md`](VM-TIGER.md) - capture and frame checks on the Tiger VM.
 - [`../BUGFIXES.md`](../BUGFIXES.md) - real fixes, newest first.

@@ -12,6 +12,7 @@ Quake III Arena on ioquake3's last SDL 1.2 commit, as one fat binary for PowerPC
 - Public repo: no addresses, keys, tunnel tokens or `.env` content from retro-server-infra.
 - We ship code, not id assets. No em dashes. No Claude co-author line. Never rate or praise work.
 - Record negative performance results in `docs/PROFILING.md` so failed experiments stay findable.
+- Issues: do not file or track GitHub issues or tickets. Fix obvious work in a commit or PR; record a fixed bug in BUGFIXES.md and a failed experiment in MISTAKES.md; anything that needs Matt (a decision, a device check, a real-hardware test) goes in the session's final report.
 
 ## Where to look
 - Docs → `docs/README.md`
@@ -21,6 +22,5 @@ Quake III Arena on ioquake3's last SDL 1.2 commit, as one fat binary for PowerPC
 - Bench → `docs/BENCH-COMMANDS.md`
 - Tests → `docs/TESTS.md`
 - Release → `docs/RELEASE.md`
-- Tickets → `docs/TICKETING.md`
 - History → `BUGFIXES.md`, `MISTAKES.md`, `docs/archive/`
 - VM → `docs/VM-TIGER.md`

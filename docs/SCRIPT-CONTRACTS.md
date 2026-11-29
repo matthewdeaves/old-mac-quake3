@@ -75,3 +75,7 @@ they bite inside these scripts.
 - `benchmarks/results.csv` is **rolling history** - never wipe it mid-round.
   `--reset` is the only wipe and backs up first.
 - `safebench.sh` takes `<host> <WxH> [demo]`; `parallel-bench.sh` fixes the order.
+
+## Claims
+
+Every script that drives a fleet Mac re-execs under `scripts/pick-bench-host.sh --run`, so the host is claimed for the run. Check `scripts/pick-bench-host.sh --status` before assuming a box is idle. `BENCH_NO_LOCK=1` is for debugging the picker only.

@@ -13,7 +13,7 @@
 # usage: scripts/make-dmg.sh [version-label]
 #   version-label: e.g. v0.1.0 (default: short HEAD hash)
 #
-# env: DMG_HOST  Mac to run hdiutil on. DEFAULT: mini-g4 (Tiger 10.4).
+# env: DMG_HOST  REQUIRED: alias(es) of a Tiger (10.4) G4, space separated, tried in order.
 #               WHY TIGER, NOT LION OR THE G3 (same finding as the Q1/Q2 ports):
 #                 * Lion's hdiutil writes a UDIF container Panther's 2003-vintage
 #                   DiskImageMounter can't parse ("no mountable file systems" on
@@ -24,10 +24,10 @@
 #                   — non-ECC RAM / 25-yr-old disk). The end-to-end content
 #                   verification below catches any byte-flip on ANY host, but
 #                   there's no reason to build on the worst hardware when a
-#                   healthy Tiger box (mini-g4) does the job.
-#               The BINARY is always built on Lion (mini-intel) by build-fat.sh;
+#                   healthy Tiger box does the job.
+#               The BINARY is always built on Lion by build-fat.sh;
 #               DMG_HOST only runs the hdiutil packaging step on the staged tree.
-#               Override DMG_HOST=quicksilver (also Tiger) if mini-g4 is offline.
+#               Name a second Tiger G4 after the first as the fallback.
 #
 # pre:   build/ioquake3-fat present (scripts/build-fat.sh; built here if missing)
 # post:  dist/ioquake3-OldMac-<version>.dmg
@@ -73,7 +73,7 @@ if [ -z "${RETRO_BENCH_LOCK:-}" ] && [ "${BENCH_NO_LOCK:-0}" != 1 ] && [ -x "$_P
   # The exec below inherits this, so the --run acquire and its release use the
   # same nonce too.
   export BENCH_LOCK_CLAIM="${BENCH_LOCK_CLAIM:-$$.$(date +%s).${RANDOM:-0}}"
-  _cands="${DMG_HOST:-mini-g4 quicksilver}"
+  _cands="${DMG_HOST:?set DMG_HOST=<Tiger G4 alias> [fallback alias...] (see scripts/shared.sh fleet-hosts.sh)}"
   for cand in $_cands; do
     if "$_PICK" --acquire "$cand" "quake3 make-dmg probe" >/dev/null 2>&1; then
       "$_PICK" --release "$cand" >/dev/null 2>&1
@@ -95,9 +95,9 @@ if [ ! -f "$FAT" ]; then
   echo "[make-dmg] build/ioquake3-fat missing — building it"
   scripts/build-fat.sh
 fi
-# Sanity: must be the 3-slice fat, not a stray single-arch binary. Prefer lipo
+# Sanity: must be the multi-slice fat, not a stray single-arch binary. Prefer lipo
 # (reads the Mach header directly) but this orchestration host is Linux with NO
-# lipo — build-fat.sh lipo's remotely on mini-intel. So fall back to file(1),
+# lipo — build-fat.sh lipo's remotely on a Lion host. So fall back to file(1),
 # normalising its host-varying ppc subtype spelling (ppc_750 / ppc750 / ppc_650).
 # Modern lipo drops PowerPC slices from -archs (#57); read the headers instead.
 if command -v otool >/dev/null 2>&1; then
@@ -259,8 +259,9 @@ EOF
 # crashed every G4). So after building, mount the finished image and md5 the
 # actual binaries inside it against the source. Retry on mismatch; fail loud.
 REMOTE="/tmp/ioq3-dmg-$VERSION"
-RSYNC_EXTRA=""
-[ "$DMG_HOST" = "yosemite" ] && RSYNC_EXTRA="--protocol=29"   # Panther rsync is 2.5.x
+# shellcheck source=rsync-extra.sh
+. "$REPO_ROOT/scripts/rsync-extra.sh"
+RSYNC_EXTRA="$(rsync_extra "$DMG_HOST")"
 
 # The corruptible binaries whose fidelity we assert end-to-end. The staged $IMG
 # copies are a plain cp -a of build/ioquake3.app, so $IMG md5s ARE the true

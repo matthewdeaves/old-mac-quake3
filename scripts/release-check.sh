@@ -3,7 +3,7 @@
 # release-check.sh <version> [machine ...] - the gate a release has to pass.
 #
 # Why this exists (issue #9). Nothing else in this repo opens the app the way a
-# person does. bench.sh runs the loose Mach-O; safebench.sh, screenshot.sh and
+# person does. safebench.sh, screenshot.sh and
 # smoke-dmg.sh all exec ioquake3.app/Contents/MacOS/ioquake3 directly over ssh.
 # All of them bypass LaunchServices, so the whole verification pipeline is
 # structurally blind to "the app will not open". On 2026-07-26 it was worse than

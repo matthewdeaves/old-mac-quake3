@@ -1,29 +1,14 @@
 name: CI
 
-# branches: [master], NOT main. This repo's default branch is master, and the
-# reason this file exists at all is that GitHub was showing a green badge from a
-# single 2026-05-26 run on a `main` branch that no longer exists. No `.github/`
-# had ever been committed here on any ref, so nothing had gated master in three
-# months while the repo read as passing. A workflow copied from a sibling port
-# with `branches: [main]` would reproduce exactly that. Issue #25.
+# Default branch is master; a copied `branches: [main]` would gate nothing (#25).
 on:
   push:
     branches: [master]
   pull_request:
   workflow_dispatch:
 
-# Deliberately Linux-only, and deliberately NOT a build.
-#
-# Four of the five slices are cross-compiled by gcc 4.0.1 against the 10.3.9 SDK
-# on a Lion Mac mini reached over ssh, and arm64 is built on the orchestration
-# Mac. Nothing on a GitHub runner resembles any of that, so a green ubuntu build
-# would prove nothing about a G3 and would invite someone to trust it. Benchmarks
-# and smoke tests need real fleet hardware and the bench lock, so they cannot
-# live here either.
-#
-# What is left is everything that needs no toolchain and no hardware, which is
-# more than it sounds: every bug the invariants job encodes was shipped by this
-# repo and none of them needed a compiler to catch.
+# Linux-only and not a build: slices cross-compile on fleet hardware, so CI runs
+# only what needs no toolchain and no hardware.
 jobs:
   shell-syntax:
     runs-on: ubuntu-latest
@@ -32,7 +17,7 @@ jobs:
       - name: Parse every shell script
         run: |
           fail=0
-          for f in scripts/*.sh tests/*.sh; do
+          for f in scripts/*.sh scripts/host-bin/*.sh tests/*.sh; do
             if bash -n "$f"; then echo "ok   $f"; else echo "FAIL $f"; fail=1; fi
           done
           exit $fail
@@ -46,9 +31,7 @@ jobs:
           exit $fail
 
   repo-invariants:
-    # Each invariant encodes a bug this repo actually shipped, and every detector
-    # proves itself against a bad fixture and a good one before it is trusted.
-    # See tests/test-repo.sh for why that self-test is not optional here.
+    # Detectors self-test against bad and good fixtures; see tests/test-repo.sh.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,22 +41,19 @@ jobs:
         run: tests/test-join-log.sh
       - name: Mach-O slice tool
         run: tests/test-macho-archs.sh
+      - name: Host script helpers
+        run: tests/test-host-scripts.sh
+      - name: Python tests (exit 77 means skipped)
+        run: |
+          for t in tests/*.py; do
+            python3 "$t" || { rc=$?; [ "$rc" = 77 ] || exit "$rc"; }
+          done
 
   shellcheck:
-    # Every finding is either fixed or suppressed at its site with the reason
-    # written next to it — no blanket disables. The 11 SC2088 sites (tilde in
-    # quotes) are the deliberate ones: those paths must reach the REMOTE shell
-    # unexpanded so the tilde resolves in the bench machine's home, not this
-    # runner's or the workstation's. Issue #27.
-    #
-    # scripts/shared.sh is the one exception, and it is a file-level skip, not
-    # a suppression: it is old-mac-build-host's pinned wrapper (#71, ADR 0007
-    # there), dropped in byte-identical and never hand-edited by this repo, so
-    # a per-site fix here would just be reverted by the next pin bump. Its own
-    # SC2155 (line ~121, "declare and assign separately") is buildhost's to
-    # fix or accept upstream, not ours to suppress in a file we don't own.
+    # A disable carries its reason at the site. scripts/shared.sh is skipped: it
+    # is the build host's pinned wrapper, byte-identical, never hand-edited here.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck -S warning $(printf '%s\n' scripts/*.sh | grep -v '^scripts/shared\.sh$') tests/*.sh
+        run: shellcheck -S warning $(printf '%s\n' scripts/*.sh scripts/host-bin/*.sh | grep -v '^scripts/shared\.sh$') tests/*.sh

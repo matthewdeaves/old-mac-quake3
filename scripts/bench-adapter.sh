@@ -18,10 +18,8 @@
 # bench-evidence.sh's own bundle dir (its $EVROOT), never this repo's
 # benchmarks/. safebench.sh, which it wraps, writes nothing into this repo
 # either (checked: no REPO_ROOT/PROJ_LOCAL/benchmarks/ reference in it). The
-# only path in this port that writes into the tracked benchmarks/ tree is
-# scripts/bench.sh, an owner-run script bench_launch never calls; it now
-# honours BENCH_OUT_DIR too (see its own header) for the same reason, in
-# case that ever changes.
+# only path that writes into the tracked benchmarks/ tree is the owner-run
+# parallel-bench.sh, which bench_launch never calls.
 
 # shellcheck disable=SC2034  # read by bench-evidence.sh after sourcing this file
 PORT=quake3

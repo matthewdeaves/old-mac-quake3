@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# safebench.sh <machine> <WxH> [demo] [extra +set cvars] — SAFE timedemo.
+# safebench.sh <host> <WxH> [demo] [extra +set cvars] — SAFE timedemo.
 #
 # Runs one fullscreen timedemo on a bench machine over ssh and prints its fps,
 # launching AND cleanly shutting the engine down before it returns — you should
@@ -50,42 +50,22 @@
 # benches vsync-quantised, which is what its players get. Check the printed
 # r_swapInterval before comparing classes.
 set -uo pipefail
-M="${1:?usage: safebench.sh <machine> <WxH> [demo] [extra +set...]}"
+M="${1:?usage: safebench.sh <host> <WxH> [demo] [extra +set...]}"
 
-# Claim this machine for the whole run, exactly as bench.sh:42-46 does.
-#
-# This was missing, and safebench is the script CLAUDE.md points at as THE safe
-# timedemo, so it was the most-used way to drive a bench machine without
-# claiming it. Caught on 2026-08-22 when the picker showed yosemite busy with
-# two processes, no lock and no owner, during a run of this script.
-#
-# Re-exec under the picker rather than acquire-here-and-trap: this script sets
-# its own EXIT-adjacent handling, and bash traps REPLACE rather than compose, so
-# a release trap installed here could be silently discarded and leave the
-# machine claimed until the stale reclaim. `--run` makes the lock a property of
-# the INVOCATION, so it is released however this exits.
-#
-# RETRO_BENCH_LOCK guards against the re-exec recursing. BENCH_NO_LOCK=1 skips
-# the lock, for debugging the picker itself. It is not a way to get past a
-# machine someone else is using.
-_PICK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pick-bench-host.sh"
-# Compare RETRO_BENCH_LOCK to THIS script's target rather than merely testing
-# that it is set. pick-bench-host.sh --run now exports it naming the claimed
-# host, so a bare -z test would make this script skip its own claim whenever it
-# runs inside any other claim, including one on a DIFFERENT machine. Same-host
-# still skips, which is the reentrancy this guard is for.
-if [ "${RETRO_BENCH_LOCK:-}" != "$M" ] && [ "${BENCH_NO_LOCK:-0}" != 1 ] && [ -x "$_PICK" ]; then
-	export RETRO_BENCH_LOCK="$M"
-	exec "$_PICK" --run "$M" "safebench" -- "$0" "$@"
-fi
+# Hold the host lock for the whole run (see claim-self.sh).
+# shellcheck source=claim-self.sh
+. "$(dirname "${BASH_SOURCE[0]}")/claim-self.sh"
+claim_self "$M" "safebench" "$0" "$@"
 
 RES="${2:?need WxH}"; W=${RES%x*}; H=${RES#*x}
+# A malformed WxH (e.g. a run count in its place) would time a 3x3 render.
+case "$RES" in
+  [0-9]*x[0-9]*) ;;
+  *) echo "safebench.sh: resolution must be WxH (e.g. 1024x768), got '$RES'" >&2; exit 2 ;;
+esac
 DEMO="${3:-four}"
 EXTRA="${4:-}"
 AUTOCFG="${AUTOCONFIG:-0}"; [ "$AUTOCFG" = 1 ] || AUTOCFG=0
-# shellcheck disable=SC2088
-# tilde stays unexpanded on purpose: it must
-# resolve on the REMOTE host's home, not this workstation's. See ci.yml.
 RDIR='/Applications/Quake3'
 PIDF='$HOME/Library/Application Support/Quake3/ioq3.pid'
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)

@@ -1,49 +1,25 @@
 #!/usr/bin/env bash
 #
-# deploy.sh <machine> — ship the fat binary + per-machine config to a bench
+# deploy.sh <host> — ship the fat binary + per-machine config to a bench
 # Mac. Quake III runs from /Applications/Quake3/ with baseq3/ alongside the
 # binary (no .app needed for benching). Adapted from ~/quakespasm/scripts.
 #
 # Game data (baseq3/*.pk3) is NOT shipped by this script — it originates on
-# mini-intel (the machine with Q3 installed) and is copied to a bench machine by
+# the data-source host (the one with Q3 installed) and is copied by
 # scripts/distribute-data.sh. This script checks how many pk3s are present and
 # warns if there are none (see the presence check below), rather than deploying
 # them itself. The .app bundle (icon, Info.plist, fat binary) is built by
-# make-app.sh and IS deployed here alongside the raw binary that bench.sh uses.
+# make-app.sh and IS deployed here alongside the loose ioquake3-bench binary.
 #
 set -euo pipefail
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
-# `yosemite-tiger` is the SAME Power Mac G3 as `yosemite`, booted from its second
-# partition (10.4.11 instead of 10.3.9) — one IP, one OS at a time. It exists so a
-# G3-on-Tiger run can be deployed and benched without editing host lists.
-MACHINE="${1:?usage: deploy.sh <yosemite|yosemite-tiger|sawtooth|quicksilver|mini-g4|imac-g5|g5-panther|g5-tiger|g5-desktop|quad-tiger|quad-leopard|mini-sl|mini-intel|mini-intel2|imac-2019>}"
+MACHINE="${1:?usage: deploy.sh <host>}"
 
-# Claim this machine for the whole run. See scripts/pick-bench-host.sh.
-#
-# Re-exec under the picker rather than acquire-here-and-trap: bash traps REPLACE
-# rather than compose, so a release trap installed at the top of a script that
-# later sets its own trap is silently discarded, and the machine stays claimed
-# until the stale reclaim. `--run` makes the lock a property of the INVOCATION,
-# so it is released however this exits, and no caller has to remember to do it.
-#
-# The lock lives on the target, so it serialises across repos, agents and
-# workstations, not just this checkout. It also refuses a host booted into an OS
-# its alias does not name, which the multi-boot machines otherwise allow.
-#
-# RETRO_BENCH_LOCK guards against the re-exec recursing.
-# BENCH_NO_LOCK=1 skips the lock, for when the picker itself is what you are
-# debugging. It is not a way to get past a machine someone else is using.
-_PICK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pick-bench-host.sh"
-# Compare RETRO_BENCH_LOCK to THIS script's target rather than merely testing
-# that it is set. pick-bench-host.sh --run now exports it naming the claimed
-# host, so a bare -z test would make this script skip its own claim whenever it
-# runs inside any other claim, including one on a DIFFERENT machine. Same-host
-# still skips, which is the reentrancy this guard is for.
-if [ "${RETRO_BENCH_LOCK:-}" != "$MACHINE" ] && [ "${BENCH_NO_LOCK:-0}" != 1 ] && [ -x "$_PICK" ]; then
-	export RETRO_BENCH_LOCK="$MACHINE"
-	exec "$_PICK" --run "$MACHINE" "deploy" -- "$0" "$@"
-fi
+# Hold the host lock for the whole run (see claim-self.sh).
+# shellcheck source=claim-self.sh
+. "$(dirname "${BASH_SOURCE[0]}")/claim-self.sh"
+claim_self "$MACHINE" "deploy" "$0" "$@"
 PROJ_LOCAL="$(cd "$(dirname "$0")/.." && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FAT="$PROJ_LOCAL/build/ioquake3-fat"
@@ -52,20 +28,14 @@ SDL2_DYLIB="$PROJ_LOCAL/code/libs/macosx/libSDL2-2.0.0.dylib"   # arm64 slice on
 BUNDLE="$PROJ_LOCAL/scripts/bundle"
 APP="$PROJ_LOCAL/build/ioquake3.app"
 SBB="$BUNDLE/set-bundle-bit"     # fat (ppc+x86_64) Finder bundle-bit setter
-# shellcheck disable=SC2088
-# tilde stays unexpanded on purpose: it must
-# resolve on the REMOTE host's home, not this workstation's. See ci.yml.
 REMOTE_DIR="/Applications/Quake3"
 
-case "$MACHINE" in
-  yosemite|yosemite-tiger|sawtooth|quicksilver|mini-g4|imac-g5|g5-panther|g5-tiger|g5-desktop|quad-tiger|quad-leopard|mini-sl|mini-intel|mini-intel2|imac-2019) ;;
-  *) echo "deploy.sh: unknown machine '$MACHINE'"; exit 2 ;;
-esac
 test -f "$FAT" || { echo "deploy.sh: build/ioquake3-fat missing — run build-fat.sh first"; exit 1; }
 test -f "$SDL_DYLIB" || { echo "deploy.sh: $SDL_DYLIB missing"; exit 1; }
 
-RSYNC_EXTRA=""
-[ "$MACHINE" = yosemite ] && RSYNC_EXTRA="--protocol=29"   # Panther rsync is 2.5.x
+# shellcheck source=rsync-extra.sh
+. "$HERE/rsync-extra.sh"
+RSYNC_EXTRA="$(rsync_extra "$MACHINE")"
 
 echo "==> [$MACHINE] ensure remote dir + check for game data"
 ssh "${SSH_OPTS[@]}" "$MACHINE" "mkdir -p $REMOTE_DIR/baseq3
@@ -78,7 +48,7 @@ ssh "${SSH_OPTS[@]}" "$MACHINE" "mkdir -p $REMOTE_DIR/baseq3
 # "ioquake3", with a generic Unix-executable icon. Only the bundle can be
 # opened; double-clicking the loose one cannot work, and on 2026-07-26 that
 # duplicate cost real time to rule out while chasing an unrelated launch bug.
-# bench.sh wants a bare Mach-O it can exec over ssh, so the file still ships,
+# The loose Mach-O stays shippable for exec over ssh, so the file still ships,
 # under a name nobody will mistake for the game. Issue #10.
 echo "==> [$MACHINE] ship fat binary -> $REMOTE_DIR/ioquake3-bench"
 # --checksum: size+mtime can miss a stale binary on these machines.
@@ -112,7 +82,7 @@ fi
 # --- ioquake3.app bundle (icon + double-click play) ---------------------------
 # One fat-binary .app per machine. Sits at /Applications/Quake3/ioquake3.app;
 # ioquake3 strips the bundle path (Sys_StripAppBundle) so fs_basepath = /Applications/Quake3,
-# finding the baseq3/ alongside. The raw ./ioquake3-bench above is kept for bench.sh.
+# finding the baseq3/ alongside. The raw ./ioquake3-bench above is kept for loose-binary runs.
 "$HERE/make-app.sh" >/dev/null
 echo "==> [$MACHINE] ship ioquake3.app -> $REMOTE_DIR/ioquake3.app"
 rsync -a -e "ssh ${SSH_OPTS[*]}" --delete --partial --checksum $RSYNC_EXTRA "$APP/" "$MACHINE:$REMOTE_DIR/ioquake3.app/"

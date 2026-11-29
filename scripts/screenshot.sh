@@ -10,72 +10,36 @@
 #      iteration and each `wait` maps 1:1 to a demo frame.
 #   3. scp the JPEGs back into docs/screenshots/q3-<machine>-NN.jpg.
 #
-# usage: scripts/screenshot.sh <machine> [demo] [count]
-#   machine: yosemite|sawtooth|quicksilver|mini-g4|imac-g5|mini-intel|imac-2019|qemu-tiger3d
+# usage: SHOT_RES=<WxH> scripts/screenshot.sh <host> [demo] [count]
+#   host: a fleet alias, or qemu-tiger3d. SHOT_RES is required: the host's NATIVE
+#   resolution (a same-mode fullscreen set; non-native hangs R300-class GPUs)
 #   VM output: ~/oldmac/evidence/quake3/screenshots-<UTC>/ (host framebuffer PNGs)
 #   demo:    four (default)
 #   count:   number of shots (default 8)
 # output: docs/screenshots/q3-<machine>-NN.jpg
 #
-# Capture is at 1024x768 fullscreen on most boxes, but the iMac G5 captures at
-# its NATIVE 1440x900 (the only R300-safe fullscreen — a same-mode set). The cfg
-# ends with a clean `quit` (not a hard kill), which is what makes fullscreen
-# capture safe on the G5's Leopard/R300 driver.
+# The cfg ends with a clean `quit` (not a hard kill), which is what makes
+# fullscreen capture safe on an R300 driver.
 
 set -euo pipefail
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
-HOST="${1:?usage: $0 <machine> [demo] [count]}"
+HOST="${1:?usage: $0 <host> [demo] [count]}"
 
-# Claim this machine for the whole run. See scripts/pick-bench-host.sh.
-#
-# Re-exec under the picker rather than acquire-here-and-trap: bash traps REPLACE
-# rather than compose, so a release trap installed at the top of a script that
-# later sets its own trap is silently discarded, and the machine stays claimed
-# until the stale reclaim. `--run` makes the lock a property of the INVOCATION,
-# so it is released however this exits, and no caller has to remember to do it.
-#
-# The lock lives on the target, so it serialises across repos, agents and
-# workstations, not just this checkout. It also refuses a host booted into an OS
-# its alias does not name, which the multi-boot machines otherwise allow.
-#
-# RETRO_BENCH_LOCK guards against the re-exec recursing.
-# BENCH_NO_LOCK=1 skips the lock, for when the picker itself is what you are
-# debugging. It is not a way to get past a machine someone else is using.
-_PICK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pick-bench-host.sh"
-# Compare RETRO_BENCH_LOCK to THIS script's target rather than merely testing
-# that it is set. pick-bench-host.sh --run now exports it naming the claimed
-# host, so a bare -z test would make this script skip its own claim whenever it
-# runs inside any other claim, including one on a DIFFERENT machine. Same-host
-# still skips, which is the reentrancy this guard is for.
-if [ "${RETRO_BENCH_LOCK:-}" != "$HOST" ] && [ "${BENCH_NO_LOCK:-0}" != 1 ] && [ -x "$_PICK" ]; then
-	export RETRO_BENCH_LOCK="$HOST"
-	exec "$_PICK" --run "$HOST" "screenshot" -- "$0" "$@"
-fi
+# Hold the host lock for the whole run (see claim-self.sh).
+# shellcheck source=claim-self.sh
+. "$(dirname "${BASH_SOURCE[0]}")/claim-self.sh"
+claim_self "$HOST" "screenshot" "$0" "$@"
 DEMO="${2:-four}"
 COUNT="${3:-8}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck disable=SC2088
-# tilde stays unexpanded on purpose: it must
-# resolve on the REMOTE host's home, not this workstation's. See ci.yml.
 REMOTE_DIR="/Applications/Quake3"
 
-case "$HOST" in
-  yosemite|yosemite-tiger|sawtooth|quicksilver|mini-g4|imac-g5|mini-intel|imac-2019|qemu-tiger3d) ;;
-  *) echo "screenshot: unknown machine '$HOST'" >&2; exit 2 ;;
-esac
-case "$HOST" in
-  yosemite|yosemite-tiger) TMO=300 ;; sawtooth|quicksilver|mini-g4) TMO=200 ;;
-  imac-g5) TMO=120 ;; mini-intel) TMO=120 ;; imac-2019) TMO=90 ;;
-  qemu-tiger3d) TMO=300 ;;  # QemuMac emulated G4 + Radeon 9700; fps/timing follows host load
-esac
+TMO=300             # wall-clock budget per capture (slow hosts and the VM need it)
 
-# Capture resolution. Default 1024x768 fullscreen for consistent dimensions.
-# The iMac G5 captures at its NATIVE panel res (1440x900) — that is the only
-# R300-safe fullscreen (a same-mode set, no mode switch) AND what the user wants
-# the shots to show. Clean `quit` (in the cfg) exits without the hard kill that
-# black-screens the R300, so native-res capture is safe.
-SS_W=1024; SS_H=768
-[ "$HOST" = imac-g5 ] && { SS_W=1440; SS_H=900; }
+# Capture resolution: the host's native WxH, never guessed (see usage).
+SHOT_RES="${SHOT_RES:?set SHOT_RES=<native WxH>}"
+case "$SHOT_RES" in [0-9]*x[0-9]*) ;; *) echo "screenshot: SHOT_RES must be WxH" >&2; exit 2 ;; esac
+SS_W="${SHOT_RES%x*}"; SS_H="${SHOT_RES#*x}"
 
 INITIAL=120          # boot + precache settle before the first shot
 BETWEEN=120          # demo frames between shots
@@ -102,7 +66,7 @@ if [ "$HOST" = qemu-tiger3d ]; then
   LG_OUT="$("$REPO_ROOT/scripts/launch-game.sh" "$HOST" ioquake3 --max-secs "$((TMO + 120))" -- \
     sh -c "cd '$REMOTE_DIR' && exec ./ioquake3.app/Contents/MacOS/ioquake3 \
     +set fs_basepath '$REMOTE_DIR' +set fs_homepath '$RUN_HOME' \
-    +set r_mode -1 +set r_customwidth 1024 +set r_customheight 768 +set r_fullscreen 1 \
+    +set r_mode -1 +set r_customwidth $SS_W +set r_customheight $SS_H +set r_fullscreen 1 \
     +set r_ext_compressed_textures 1 +set logfile 2 +set com_maxfps 60 +set timedemo 0 \
     +set nextdemo quit +demo '$DEMO' > '$RUN_HOME/game.log' 2>&1" 2>&1)" || { echo "[shot $HOST] $LG_OUT" >&2; exit 2; }
   GPID="$(printf '%s\n' "$LG_OUT" | sed -n 's/^PID //p' | tail -1)"

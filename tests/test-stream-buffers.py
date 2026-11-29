@@ -4,6 +4,9 @@ from pathlib import Path
 import os
 import subprocess
 import tempfile
+import shutil, sys
+if not shutil.which(os.environ.get('CC','cc')):
+    print('SKIP: no C compiler'); sys.exit(77)
 root = Path(__file__).resolve().parents[1]
 s = (root/'code/rend2/tr_vbo.c').read_text()
 start = s.index('static byte rb_streamScratch[')

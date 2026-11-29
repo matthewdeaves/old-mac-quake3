@@ -21,7 +21,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 # modules are signed: an unsigned arm64 Mach-O is SIGKILLed on load, and a
 # module that fails to load is silently replaced by the QVM.
 build_arm64_local() {
-  local proj vmin="${Q3_ARM64_MIN:-11.0}" out m f got
+  local proj vmin="$Q3_ARM64_MIN" out m f got
   proj="$(cd "$HERE/.." && pwd)"; out="$proj/build/gamedylibs"
   [ "$(uname -m)" = "arm64" ] || { echo "build-gamedylibs: arm64 needs an Apple Silicon Mac (uname -m says $(uname -m))" >&2; exit 1; }
   mkdir -p "$out"

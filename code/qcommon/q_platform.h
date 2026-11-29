@@ -48,7 +48,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define idppc_altivec 1
 // Apple's real gcc (4.x, MACOS_X, __GNUC__ < 5) accepts its own parenthesized
 // vector-literal extension; a non-Apple GCC targeting MACOS_X (__GNUC__ >= 5,
-// e.g. the imac-2019 GCC14 cross-toolchain, #39) needs the standard braced
+// e.g. a GCC14 cross-toolchain, #39) needs the standard braced
 // compound-literal syntax instead - same MACOS_X-isn't-really-Apple lesson as
 // the altivec.h include guard above snd_mix.c's includes.
 #if defined(MACOS_X) && __GNUC__ < 5

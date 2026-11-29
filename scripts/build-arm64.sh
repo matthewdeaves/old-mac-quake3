@@ -53,7 +53,9 @@ benchmarks/
 .venv/
 *.o
 *.d'
-VMIN="${Q3_ARM64_MIN:-11.0}"
+# shellcheck source=common.sh
+. "$(cd "$(dirname "$0")" && pwd)/common.sh"
+VMIN="$Q3_ARM64_MIN"
 PREFIX="${Q3_ARM64_PREFIX:-$HOME/.cache/oldmac-q3-arm64}"
 
 # Pinned, because "whatever the machine happens to have" is how a port stops

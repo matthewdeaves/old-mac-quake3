@@ -1,6 +1,9 @@
 # shellcheck shell=bash
 # common.sh - sourced by the workstation scripts: the one SSH_OPTS definition
 # and res_guard.
+# Minimum macOS the arm64 (Apple Silicon) slice targets; build-arm64.sh and
+# build-gamedylibs.sh both read it.
+Q3_ARM64_MIN=11.0
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
 # res_guard <host> <WxH>: exit 2 unless the resolution is safe on that host.

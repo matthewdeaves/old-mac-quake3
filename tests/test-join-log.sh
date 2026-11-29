@@ -2,7 +2,7 @@
 # Isolated regression tests for join-log.sh's classifier. No ssh, no hardware.
 set -euo pipefail
 
-source "$(dirname "$0")/join-log.sh"
+source "$(dirname "$0")/../scripts/join-log.sh"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

@@ -22,6 +22,7 @@
 # regenerated, `build-fat.sh | tail -80` still reported exit 0. old-mac-quake3#67.
 #
 set -euo pipefail
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
 PROJ_LOCAL="$(cd "$(dirname "$0")/.." && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -161,12 +162,12 @@ fi
 
 echo "==> lipo on $BUILD_HOST"
 # shellcheck disable=SC2086  # SLICES is a deliberate word-split list
-( cd "$OUT" && scp -q $SLICES "$BUILD_HOST:/tmp/" )
-ssh "$BUILD_HOST" "cd /tmp
+( cd "$OUT" && scp -q "${SSH_OPTS[@]}" $SLICES "$BUILD_HOST:/tmp/" )
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd /tmp
   lipo -create $SLICES -output ioquake3-fat
   lipo -info ioquake3-fat"
-scp -q "$BUILD_HOST:/tmp/ioquake3-fat" "$OUT/ioquake3-fat"
-ssh "$BUILD_HOST" "cd /tmp && rm -f $SLICES ioquake3-fat"
+scp -q "${SSH_OPTS[@]}" "$BUILD_HOST:/tmp/ioquake3-fat" "$OUT/ioquake3-fat"
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd /tmp && rm -f $SLICES ioquake3-fat"
 
 # Lion's lipo WRITES an arm64 member correctly but cannot NAME it, so the
 # remote lipo -info above prints "cputype (16777228)" for that slice. That is
@@ -205,7 +206,7 @@ esac
 # Freshness assert (see the BUILD_FAT_START_TS comment near the top): every
 # exit-1 path above already stops before this point, so this should never
 # trip. It exists for the path nobody has written yet.
-FAT_MTIME="$(stat -f %m "$OUT/ioquake3-fat" 2>/dev/null || echo 0)"
+FAT_MTIME="$(stat -c %Y "$OUT/ioquake3-fat" 2>/dev/null || stat -f %m "$OUT/ioquake3-fat" 2>/dev/null || echo 0)"
 if [ "$FAT_MTIME" -lt "$BUILD_FAT_START_TS" ]; then
   echo "build-fat.sh: build/ioquake3-fat predates this run (mtime $FAT_MTIME <" \
     "start $BUILD_FAT_START_TS) -- refusing to call this done" >&2

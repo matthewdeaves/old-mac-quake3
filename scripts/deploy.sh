@@ -12,6 +12,7 @@
 # make-app.sh and IS deployed here alongside the raw binary that bench.sh uses.
 #
 set -euo pipefail
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
 # `yosemite-tiger` is the SAME Power Mac G3 as `yosemite`, booted from its second
 # partition (10.4.11 instead of 10.3.9) — one IP, one OS at a time. It exists so a
@@ -67,7 +68,7 @@ RSYNC_EXTRA=""
 [ "$MACHINE" = yosemite ] && RSYNC_EXTRA="--protocol=29"   # Panther rsync is 2.5.x
 
 echo "==> [$MACHINE] ensure remote dir + check for game data"
-ssh "$MACHINE" "mkdir -p $REMOTE_DIR/baseq3
+ssh "${SSH_OPTS[@]}" "$MACHINE" "mkdir -p $REMOTE_DIR/baseq3
   n=\$(ls $REMOTE_DIR/baseq3/*.[pP][kK]3 2>/dev/null | wc -l | tr -d ' ')
   echo \"    baseq3 pk3s present: \$n\"
   [ \"\$n\" -ge 1 ] || echo '    ⚠️  no game data here yet — copy baseq3 pk3s before benching'"
@@ -81,24 +82,24 @@ ssh "$MACHINE" "mkdir -p $REMOTE_DIR/baseq3
 # under a name nobody will mistake for the game. Issue #10.
 echo "==> [$MACHINE] ship fat binary -> $REMOTE_DIR/ioquake3-bench"
 # --checksum: size+mtime can miss a stale binary on these machines.
-rsync -av --partial --checksum $RSYNC_EXTRA "$FAT" "$MACHINE:$REMOTE_DIR/ioquake3-bench"
-ssh "$MACHINE" "chmod +x $REMOTE_DIR/ioquake3-bench"
+rsync -av -e "ssh ${SSH_OPTS[*]}" --partial --checksum $RSYNC_EXTRA "$FAT" "$MACHINE:$REMOTE_DIR/ioquake3-bench"
+ssh "${SSH_OPTS[@]}" "$MACHINE" "chmod +x $REMOTE_DIR/ioquake3-bench"
 # Clear the old name if this machine was deployed to before the rename.
-ssh "$MACHINE" "rm -f $REMOTE_DIR/ioquake3"
+ssh "${SSH_OPTS[@]}" "$MACHINE" "rm -f $REMOTE_DIR/ioquake3"
 
 echo "==> [$MACHINE] ship SDL 1.2 dylib -> $REMOTE_DIR/libSDL-1.2.0.dylib"
 # The binary links @executable_path/libSDL-1.2.0.dylib; the fat dylib (ppc +
 # i386 + x86_64 + arm64) must sit next to it. dyld picks the matching slice at
 # runtime. The first three members are genuine SDL 1.2; the arm64 one is
 # sdl12-compat, because SDL 1.2 has no arm64 build. docs/adr/0017.
-rsync -av --partial --checksum $RSYNC_EXTRA "$SDL_DYLIB" "$MACHINE:$REMOTE_DIR/libSDL-1.2.0.dylib"
+rsync -av -e "ssh ${SSH_OPTS[*]}" --partial --checksum $RSYNC_EXTRA "$SDL_DYLIB" "$MACHINE:$REMOTE_DIR/libSDL-1.2.0.dylib"
 
 # The shim dlopen()s a real SDL2 at runtime, "@loader_path/libSDL2-2.0.0.dylib"
 # first, so ship ours beside the binary rather than leave it to find whatever is
 # installed. Inert on PowerPC and Intel, which never open it.
 if [ -f "$SDL2_DYLIB" ]; then
   echo "==> [$MACHINE] ship SDL2 dylib (for the arm64 slice) -> $REMOTE_DIR/libSDL2-2.0.0.dylib"
-  rsync -av --partial --checksum $RSYNC_EXTRA "$SDL2_DYLIB" "$MACHINE:$REMOTE_DIR/libSDL2-2.0.0.dylib"
+  rsync -av -e "ssh ${SSH_OPTS[*]}" --partial --checksum $RSYNC_EXTRA "$SDL2_DYLIB" "$MACHINE:$REMOTE_DIR/libSDL2-2.0.0.dylib"
 fi
 
 # No per-machine autoexec.cfg is written into baseq3/ any more (#63, 2026-09-23).
@@ -114,13 +115,13 @@ fi
 # finding the baseq3/ alongside. The raw ./ioquake3-bench above is kept for bench.sh.
 "$HERE/make-app.sh" >/dev/null
 echo "==> [$MACHINE] ship ioquake3.app -> $REMOTE_DIR/ioquake3.app"
-rsync -a --delete --partial --checksum $RSYNC_EXTRA "$APP/" "$MACHINE:$REMOTE_DIR/ioquake3.app/"
-ssh "$MACHINE" "chmod +x $REMOTE_DIR/ioquake3.app/Contents/MacOS/ioquake3"
+rsync -a -e "ssh ${SSH_OPTS[*]}" --delete --partial --checksum $RSYNC_EXTRA "$APP/" "$MACHINE:$REMOTE_DIR/ioquake3.app/"
+ssh "${SSH_OPTS[@]}" "$MACHINE" "chmod +x $REMOTE_DIR/ioquake3.app/Contents/MacOS/ioquake3"
 
 if [ -f "$SBB" ]; then
   echo "==> [$MACHINE] set Finder bundle bit (so the .app shows the icon, not a folder)"
-  rsync -a --partial $RSYNC_EXTRA "$SBB" "$MACHINE:$REMOTE_DIR/.set-bundle-bit"
-  ssh "$MACHINE" "chmod +x $REMOTE_DIR/.set-bundle-bit && $REMOTE_DIR/.set-bundle-bit $REMOTE_DIR/ioquake3.app 2>&1 | sed 's/^/    /' || echo '    (bundle-bit set failed — non-fatal)'"
+  rsync -a -e "ssh ${SSH_OPTS[*]}" --partial $RSYNC_EXTRA "$SBB" "$MACHINE:$REMOTE_DIR/.set-bundle-bit"
+  ssh "${SSH_OPTS[@]}" "$MACHINE" "chmod +x $REMOTE_DIR/.set-bundle-bit && $REMOTE_DIR/.set-bundle-bit $REMOTE_DIR/ioquake3.app 2>&1 | sed 's/^/    /' || echo '    (bundle-bit set failed — non-fatal)'"
 fi
 
 # --- re-register the bundle with LaunchServices -------------------------------
@@ -136,5 +137,5 @@ echo "==> [$MACHINE] verify"
 # whole verify step under set -e and mask a real deploy as failed (found
 # 2026-09-25, old-mac-quake3#70: this line alone turned a fully successful
 # deploy into an exit-1, skipping the "deployed." line below).
-ssh "$MACHINE" "cd $REMOTE_DIR && file ioquake3-bench | sed 's/^/    /' && echo '    app binary:' && file ioquake3.app/Contents/MacOS/ioquake3 | sed 's/^/    /'; ls -la baseq3/autoexec.cfg 2>/dev/null || true"
+ssh "${SSH_OPTS[@]}" "$MACHINE" "cd $REMOTE_DIR && file ioquake3-bench | sed 's/^/    /' && echo '    app binary:' && file ioquake3.app/Contents/MacOS/ioquake3 | sed 's/^/    /'; ls -la baseq3/autoexec.cfg 2>/dev/null || true"
 echo "==> [$MACHINE] deployed."

@@ -32,6 +32,7 @@
 #                    results.csv still (mis)records both rows as correct.
 #
 set -euo pipefail
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 
 MACHINE="${1:?usage: bench.sh <machine> <demo> <WxH> [runs]}"
 
@@ -224,7 +225,7 @@ KILL_FN='engine_kill() { killall -$1 ioquake3-bench 2>/dev/null; killall -$1 ioq
 # KILL a fullscreen ioquake3. Also clear the pid file so the next launch doesn't
 # come up on the "safe settings" modal.
 bench_cleanup() {
-  ssh -o ConnectTimeout=10 "$MACHINE" "$ALIVE_FN
+  ssh "${SSH_OPTS[@]}" "$MACHINE" "$ALIVE_FN
     $KILL_FN
     cd $REMOTE_DIR 2>/dev/null
     if alive; then
@@ -237,7 +238,8 @@ bench_cleanup() {
     true" 2>/dev/null || true
 }
 trap bench_cleanup EXIT INT TERM
-ssh "$MACHINE" "cd $REMOTE_DIR && [ -f baseq3/autoexec.cfg ] && mv -f baseq3/autoexec.cfg baseq3/autoexec.cfg.bench-aside || true" 2>/dev/null || true
+ssh "${SSH_OPTS[@]}" "$MACHINE" "cd $REMOTE_DIR && { [ ! -f baseq3/autoexec.cfg ] || mv -f baseq3/autoexec.cfg baseq3/autoexec.cfg.bench-aside; }" 2>/dev/null \
+  || echo "bench.sh: WARNING: could not move autoexec.cfg aside on $MACHINE; the bench may run with the player's autoexec" >&2
 
 # CSV header — atomic create (noclobber) so concurrent legs don't double-write.
 ( set -C; echo "timestamp,commit,machine,demo,res,run1_fps,run2_fps,run3_fps,median_fps,extra_cvars" > "$CSV" ) 2>/dev/null || true
@@ -264,7 +266,7 @@ for ((r=1; r<=RUNS; r++)); do
   LOG="$RAWDIR/${COMMIT}_${MACHINE}_${DEMO}_${RES}${CVAR_TAG}_run${r}.log"
   # cd/rm/launch carefully: only the engine goes to background (cd && X & would
   # background the whole chain). Integer sleeps only — Panther sleep is int-only.
-  ssh "$MACHINE" "$ALIVE_FN
+  ssh "${SSH_OPTS[@]}" "$MACHINE" "$ALIVE_FN
     $KILL_FN
     cd $REMOTE_DIR
     engine_kill TERM
@@ -276,7 +278,7 @@ for ((r=1; r<=RUNS; r++)); do
   LG_OUT="$("$(dirname "$0")/launch-game.sh" "$MACHINE" ioquake3 --max-secs $((TMO + 120)) -- \
     sh -c "cd $REMOTE_DIR && exec ./ioquake3-bench +set com_archAutoexec 0 +set fs_basepath $REMOTE_DIR +set fs_homepath $REMOTE_DIR +set logfile 2 +set com_maxfps 0 +set r_fullscreen 1 +set r_mode -1 +set r_customwidth $W +set r_customheight $H ${EXTRA_CVARS:+$EXTRA_CVARS }+set nextdemo quit +set timedemo 1 +demo $DEMO" 2>&1)" || {
     echo "bench.sh: launch-game.sh refused or failed: $LG_OUT" >&2; exit 3; }
-  ssh "$MACHINE" "$ALIVE_FN
+  ssh "${SSH_OPTS[@]}" "$MACHINE" "$ALIVE_FN
     $KILL_FN
     cd $REMOTE_DIR
     # FIRST wait for the engine to actually come up. Polling 'has it exited yet?'

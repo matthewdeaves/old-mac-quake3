@@ -100,13 +100,7 @@ fi
 # lipo — build-fat.sh lipo's remotely on a Lion host. So fall back to file(1),
 # normalising its host-varying ppc subtype spelling (ppc_750 / ppc750 / ppc_650).
 # Modern lipo drops PowerPC slices from -archs (#57); read the headers instead.
-if command -v otool >/dev/null 2>&1; then
-  # shellcheck source=scripts/macho-archs.sh
-  . "$REPO_ROOT/scripts/macho-archs.sh"
-  ARCHS=$(macho_archs "$FAT" 2>/dev/null || true)
-else
-  ARCHS=$(file "$FAT" 2>/dev/null | tr 'A-Z' 'a-z' | sed 's/ppc_/ppc/g')  # ppc_750->ppc750, keep x86_64
-fi
+ARCHS=$("$REPO_ROOT/scripts/macho-archs.sh" "$FAT" 2>/dev/null || true)
 for a in ppc750 ppc7400 i386 x86_64; do
   case " $ARCHS " in
     *"$a"*) ;;

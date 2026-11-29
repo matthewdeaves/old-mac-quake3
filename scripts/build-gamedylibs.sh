@@ -11,9 +11,6 @@ set -euo pipefail
 # HERE is resolved up front: the EXIT trap below must still find the picker
 # after any cd.
 HERE="$(cd "$(dirname "$0")" && pwd)"
-# Modern lipo prints PowerPC slices as "unknown" (#57); read the headers instead.
-# shellcheck source=scripts/macho-archs.sh
-. "$HERE/macho-archs.sh"
 # shellcheck source=common.sh
 . "$HERE/common.sh"
 
@@ -97,22 +94,7 @@ build_slice() {
     if [ -n "$stamp" ]; then
       printf "$stamp" | dd of="$OUT/${m}-${tag}.dylib" bs=1 seek=11 count=1 conv=notrunc 2>/dev/null
     fi
-    if command -v otool >/dev/null 2>&1; then
-      got=$(macho_archs "$OUT/${m}-${tag}.dylib" || true)
-    else
-      got=$(python3 -c "
-import struct
-data = open('$OUT/${m}-${tag}.dylib', 'rb').read(12)
-if len(data) >= 12:
-    magic = struct.unpack('>I', data[:4])[0]
-    if magic == 0xfeedface:
-        t, s = struct.unpack('>II', data[4:12])
-        print({(18, 9): 'ppc750', (18, 10): 'ppc7400', (18, 100): 'ppc970', (18, 0): 'ppc'}.get((t, s & 0xffffff), f'cputype({t}) cpusubtype({s})'))
-    elif magic == 0xcffaedfe:
-        t, s = struct.unpack('<II', data[4:12])
-        print({(0x01000007, 3): 'x86_64', (0x0100000c, 0): 'arm64'}.get((t, s & 0xffffff), f'cputype({t}) cpusubtype({s})'))
-" 2>/dev/null || echo "")
-    fi
+    got=$("$HERE/macho-archs.sh" "$OUT/${m}-${tag}.dylib" || true)
     [ "$got" = "$want" ] || { echo "build-gamedylibs: ${m}-${tag}.dylib is '$got', want '$want'"; exit 1; }
     echo "    cpusubtype OK: ${m}-${tag}.dylib = $got"
   done
@@ -146,41 +128,12 @@ rm -f "$OUT"/*-g3.dylib "$OUT"/*-g4.dylib "$OUT"/*-x86_64.dylib
 # If lipo silently collapsed them (both stamped the same) a G3 would load the
 # AltiVec module and trap on the first vector instruction.
 for m in $MODS; do
-  if command -v otool >/dev/null 2>&1; then
-    got=$(macho_archs "$OUT/${m}ppc.dylib" || true)
-  else
-    got=$(python3 -c "
-import struct
-data = open('$OUT/${m}ppc.dylib', 'rb').read(4096)
-magic, nfat = struct.unpack('>II', data[:8])
-m = {(18,9):'ppc750',(18,10):'ppc7400'}
-print(' '.join(m.get((t, s&0xffffff), f'cputype({t})') for t, s in [struct.unpack('>II', data[8+i*20:16+i*20]) for i in range(nfat)]))
-" 2>/dev/null || echo "")
-  fi
+  got=$("$HERE/macho-archs.sh" "$OUT/${m}ppc.dylib" || true)
   [ "$got" = "ppc750 ppc7400" ] || { echo "build-gamedylibs: ${m}ppc.dylib is '$got', want 'ppc750 ppc7400'"; exit 1; }
 done
 
 echo "==> build/gamedylibs/ (six shipping dylibs):"
 for f in "$OUT"/*.dylib; do
   printf '    %-22s ' "$(basename "$f")"
-  if command -v otool >/dev/null 2>&1; then
-    macho_archs "$f" || true
-  else
-    python3 -c "
-import struct
-data = open('$f', 'rb').read(4096)
-if len(data) >= 12:
-    magic = struct.unpack('>I', data[:4])[0]
-    m = {(18,9):'ppc750',(18,10):'ppc7400',(18,100):'ppc970',(18,0):'ppc',(7,3):'i386',(0x01000007,3):'x86_64',(0x0100000c,0):'arm64'}
-    if magic == 0xcafebabe:
-        nfat = struct.unpack('>I', data[4:8])[0]
-        print(' '.join(m.get((t, s&0xffffff), f'cputype({t})') for t, s in [struct.unpack('>II', data[8+i*20:16+i*20]) for i in range(nfat)]))
-    elif magic == 0xfeedface:
-        t, s = struct.unpack('>II', data[4:12])
-        print(m.get((t, s & 0xffffff), f'cputype({t})'))
-    elif magic == 0xcffaedfe:
-        t, s = struct.unpack('<II', data[4:12])
-        print(m.get((t, s & 0xffffff), f'cputype({t})'))
-" 2>/dev/null || echo ""
-  fi
+  "$HERE/macho-archs.sh" "$f" || true
 done

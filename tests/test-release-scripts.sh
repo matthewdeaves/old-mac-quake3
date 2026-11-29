@@ -16,13 +16,25 @@ cp "$ROOT/scripts/deploy.sh" "$ROOT/scripts/make-dmg.sh" "$ROOT/scripts/release-
 cp -R "$ROOT/scripts/bundle" "$T/scripts/bundle"
 git -C "$T" init -q . && git -C "$T" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 echo sdl > "$T/code/libs/macosx/libSDL-1.2.0.dylib"
-echo fat > "$T/build/ioquake3-fat"
+
+# Mach-O fixtures built from header bytes: the shim runs the vendored canonical script.
+oct () { printf '\\%03o' "$1"; }
+be32 () { oct $(( ($1 >> 24) & 255 )); oct $(( ($1 >> 16) & 255 )); oct $(( ($1 >> 8) & 255 )); oct $(( $1 & 255 )); }
+fat () {  # "cpu sub" ...
+  local s n=$# a; s="$(be32 $((0xcafebabe)))$(be32 "$n")"
+  for a in "$@"; do set -- $a; s="$s$(be32 "$1")$(be32 "$2")$(be32 0)$(be32 0)$(be32 0)"; done
+  printf "$s"
+}
+fat "18 9" "18 10" "7 3" "16777223 3" "16777228 0" > "$T/fat-ok"
+fat "18 9" "16777223 3" > "$T/fat-short"
+cp "$T/fat-ok" "$T/build/ioquake3-fat"
 
 # Fake collaborators. Every ssh/rsync/scp call is appended to $T/calls.
 cat > "$T/scripts/shared.sh" <<'EOS'
 #!/bin/sh
 case "$1" in
   --resolve) echo "$0.clq" ;;
+  macho-archs.sh) shift; exec sh "$FAKE_CANON" "$@" ;;
   fleet-hosts.sh) [ "$2" = --os ] && [ "$3" = oldhost ] && echo 10.3; exit 0 ;;
 esac
 EOS
@@ -76,16 +88,10 @@ echo "scp $*" >> "$FAKE_CALLS"
 for last; do :; done
 cp "$FAKE_DMG" "$last"
 EOS
-cat > "$T/bin/otool" <<'EOS'
-#!/bin/sh
-cat "$FAKE_OTOOL"
-EOS
 chmod +x "$T"/bin/* "$T"/scripts/*.sh "$T"/scripts/shared.sh.clq
 export FAKE_CALLS="$T/calls" PATH="$T/bin:$PATH" FAKE_DMG="$T/fake.dmg" PLISTBUDDY="$T/bin/PlistBuddy"
 echo dmgbytes > "$FAKE_DMG"
-printf '0xfeedface 18 9\n0xfeedface 18 10\n0xfeedface 7 3\n0xfeedfacf 16777223 3\n0xfeedfacf 16777228 0\n' > "$T/otool.txt"
-printf '0xfeedface 18 9\n0xfeedfacf 16777223 3\n' > "$T/otool-short.txt"
-export FAKE_OTOOL="$T/otool.txt"
+export FAKE_CANON="$ROOT/tests/fixtures/macho-archs.sh"
 : > "$FAKE_CALLS"
 
 # ---- deploy.sh ------------------------------------------------------------
@@ -93,7 +99,7 @@ rm "$T/build/ioquake3-fat"
 out="$(cd "$T" && RETRO_BENCH_LOCK=h1 scripts/deploy.sh h1 2>&1)"; rc=$?
 [ "$rc" = 1 ] && ok "deploy: no fat binary exits 1" || bad "deploy no fat rc=$rc"
 case "$out" in *"run build-fat.sh first"*) ok "deploy: says to run build-fat.sh" ;; *) bad "deploy no fat msg: $out" ;; esac
-echo fat > "$T/build/ioquake3-fat"
+cp "$T/fat-ok" "$T/build/ioquake3-fat"
 : > "$FAKE_CALLS"
 out="$(cd "$T" && RETRO_BENCH_LOCK=h1 scripts/deploy.sh h1 2>&1)"; rc=$?
 [ "$rc" = 0 ] && ok "deploy: full run exits 0" || { bad "deploy rc=$rc"; echo "$out"; }
@@ -128,7 +134,9 @@ for mode in empty wrong fail; do
   [ "$rc" = 1 ] && [ "$n" = 3 ] && ok "make-dmg: $mode checksum capture retries 3 times, then exits 1" || bad "make-dmg $mode rc=$rc attempts=$n"
   [ ! -f "$T/dist/ioquake3-OldMac-v9.9.9.dmg" ] && ok "make-dmg: $mode leaves no dmg behind" || bad "make-dmg $mode left a dmg"
 done
-out="$(dmg_env FAKE_OTOOL="$T/otool-short.txt")"; rc=$?
+cp "$T/fat-short" "$T/build/ioquake3-fat"
+out="$(dmg_env)"; rc=$?
+cp "$T/fat-ok" "$T/build/ioquake3-fat"
 [ "$rc" = 1 ] && ok "make-dmg: a fat missing a slice exits 1" || bad "make-dmg missing slice rc=$rc"
 out="$(cd "$T" && env -u RETRO_BENCH_LOCK -u DMG_HOST FAKE_BUSY=dmghost DMG_HOST=dmghost scripts/make-dmg.sh v9.9.9 2>&1)"; rc=$?
 [ "$rc" = 1 ] && ok "make-dmg: no claimable host exits 1" || bad "make-dmg busy rc=$rc"

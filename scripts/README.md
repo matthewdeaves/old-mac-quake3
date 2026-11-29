@@ -29,7 +29,7 @@ make-icon.py <source.png>                # -> MacOSX/ioquake3.icns, see adr/0014
 ## Shims and helpers
 
 `pick-build-host.sh`, `pick-bench-host.sh`, `deploy-dmg.sh`, `smoke-dmg.sh`,
-`bench-evidence.sh` and `launch-game.sh` are shims at a fixed path: each execs
+`bench-evidence.sh`, `launch-game.sh` and `macho-archs.sh` (run as a command: prints the Mach-O slice names from header bytes, no `otool`; unknown slices print `cpuN/M`) are shims at a fixed path: each execs
 the build-host script at this repo's pin (`shared-scripts.pin`) through
 `shared.sh`, adding only the port files the pinned copy cannot find (`dmg-port.conf`,
 `bench-adapter.sh`). Edit the canonical script in old-mac-build-host, never the

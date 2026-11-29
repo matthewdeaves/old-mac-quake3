@@ -50,6 +50,17 @@ benchmarks/
 *.o
 *.d'
 
+# Remote scratch dir for the lipo step, and the host claim, both undone on any exit.
+RDIR="/tmp/q3fat.$$"
+CLAIMED=
+RDIR_MADE=
+cleanup_exit() {
+  [ -z "$RDIR_MADE" ] || ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "rm -rf $RDIR" >/dev/null 2>&1
+  [ -z "$CLAIMED" ] || "$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1
+  return 0
+}
+trap cleanup_exit EXIT
+
 # Pin ONE Intel build host for the whole fat build and claim it up front, so all
 # four cross-built slices and the final lipo use the same mini and no sister project
 # (Q1/Q2/Half-Life) takes the box between slices. Explicit BUILD_HOST always wins.
@@ -69,8 +80,7 @@ if [ -z "${BUILD_HOST:-}" ]; then
     exit 1
   }
   export BUILD_HOST
-  # Absolute path: the trap must still resolve if anything ever cd's away.
-  trap '"$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
+  CLAIMED=1
   echo "==> claimed build host: $BUILD_HOST (held for all four slices + lipo)"
 else
   export BUILD_HOST
@@ -88,7 +98,7 @@ else
       echo "build-fat.sh: $BUILD_HOST is not available; see scripts/pick-build-host.sh --status $BUILD_HOST" >&2
       exit 1
     }
-    trap '"$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
+    CLAIMED=1
     echo "==> claimed caller-pinned build host: $BUILD_HOST (held for all four slices + lipo)"
   fi
 fi
@@ -161,13 +171,14 @@ else
 fi
 
 echo "==> lipo on $BUILD_HOST"
+RDIR_MADE=1
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "mkdir -m 700 $RDIR"
 # shellcheck disable=SC2086  # SLICES is a deliberate word-split list
-( cd "$OUT" && scp -q "${SSH_OPTS[@]}" $SLICES "$BUILD_HOST:/tmp/" )
-ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd /tmp
+( cd "$OUT" && scp -q "${SSH_OPTS[@]}" $SLICES "$BUILD_HOST:$RDIR/" )
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd $RDIR
   lipo -create $SLICES -output ioquake3-fat
   lipo -info ioquake3-fat"
-scp -q "${SSH_OPTS[@]}" "$BUILD_HOST:/tmp/ioquake3-fat" "$OUT/ioquake3-fat"
-ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd /tmp && rm -f $SLICES ioquake3-fat"
+scp -q "${SSH_OPTS[@]}" "$BUILD_HOST:$RDIR/ioquake3-fat" "$OUT/ioquake3-fat"
 
 # Lion's lipo WRITES an arm64 member correctly but cannot NAME it, so the
 # remote lipo -info above prints "cputype (16777228)" for that slice. That is

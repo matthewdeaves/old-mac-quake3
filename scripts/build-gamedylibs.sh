@@ -62,7 +62,7 @@ if [ -z "${BUILD_HOST:-}" ]; then
   BUILD_HOST_CLAIMED=1
   echo "==> claimed build host: $BUILD_HOST (held for all three slices + lipo)"
 fi
-trap '[ "$BUILD_HOST_CLAIMED" = 1 ] && "$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
+trap '[ -z "${LOCK_HELD:-}" ] || rm -rf "$LOCK"; [ "$BUILD_HOST_CLAIMED" = 1 ] && "$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
 PROJ_LOCAL="$(cd "$(dirname "$0")/.." && pwd)"
 # Same owned child as build.sh; see the note there before changing it.
 PROJ_REMOTE="oldmac/quake3/src"
@@ -70,17 +70,29 @@ case "$PROJ_REMOTE" in
   oldmac/quake3/src) ;;
   *) echo "build-gamedylibs: PROJ_REMOTE must be oldmac/quake3/src, got $PROJ_REMOTE" >&2; exit 3 ;;
 esac
-LOCK="$PROJ_LOCAL/build/.build.lock"
+LOCK="$PROJ_LOCAL/build/.build.lock.d"
 OUT="$PROJ_LOCAL/build/gamedylibs"
 MODS="cgame qagame ui"
 
 mkdir -p "$OUT"
-exec 9>"$LOCK"
-flock -w 900 9 || { echo "build-gamedylibs: lock timeout"; exit 1; }
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+
+# mkdir lock (flock is absent on macOS); a lock whose owner pid is gone is reclaimed.
+lock_acquire() {
+  local dir="$1" waited=0 max="$2"
+  until mkdir "$dir" 2>/dev/null; do
+    if [ -s "$dir/pid" ] && ! kill -0 "$(cat "$dir/pid")" 2>/dev/null; then rm -rf "$dir"; continue; fi
+    [ "$waited" -lt "$max" ] || return 1
+    sleep 2; waited=$((waited + 2))
+  done
+  echo $$ > "$dir/pid"
+}
+lock_acquire "$LOCK" 900 || { echo "build-gamedylibs: lock timeout on $LOCK"; exit 1; }
+LOCK_HELD=1
 
 rsync_tree() {
-  ssh "$BUILD_HOST" "mkdir -p $PROJ_REMOTE"
-  rsync -az --delete --exclude='.git' --exclude='build/' --exclude='benchmarks/' \
+  ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "mkdir -p $PROJ_REMOTE"
+  rsync -az -e "ssh ${SSH_OPTS[*]}" --delete --exclude='.git' --exclude='build/' --exclude='benchmarks/' \
     --exclude='.venv/' --exclude='.claude/' --exclude='*.o' --exclude='*.d' "$PROJ_LOCAL/" "$BUILD_HOST:$PROJ_REMOTE/"
 }
 
@@ -101,7 +113,7 @@ build_slice() {
     *) echo "build-gamedylibs: bad target '$T'"; exit 2 ;;
   esac
   echo "==> [$T] make game dylibs (ARCH=$ARCH)"
-  ssh "$BUILD_HOST" "cd $PROJ_REMOTE
+  ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd $PROJ_REMOTE
     PLATFORM=darwin ARCH=$ARCH make clean >/dev/null 2>&1 || true
     PLATFORM=darwin ARCH=$ARCH CC='$CC' CFLAGS='$CPUFLAGS' \\
       BUILD_CLIENT=0 BUILD_SERVER=0 BUILD_GAME_SO=1 BUILD_GAME_QVM=0 BUILD_MISSIONPACK=0 \\
@@ -112,7 +124,7 @@ build_slice() {
     # Clear the previous artifact first — a failed scp must not leave a stale
     # dylib from an earlier run to be stamped and lipo'd as if it were fresh.
     rm -f "$OUT/${m}-${tag}.dylib"
-    scp -q "$BUILD_HOST:$PROJ_REMOTE/build/release-darwin-$ARCH/baseq3/${m}${ARCH}.dylib" "$OUT/${m}-${tag}.dylib"
+    scp -q "${SSH_OPTS[@]}" "$BUILD_HOST:$PROJ_REMOTE/build/release-darwin-$ARCH/baseq3/${m}${ARCH}.dylib" "$OUT/${m}-${tag}.dylib"
     [ -f "$OUT/${m}-${tag}.dylib" ] || { echo "build-gamedylibs: no ${m}-${tag}.dylib retrieved"; exit 1; }
     # Apple ld stamps the generic-crt game dylib as ppc subtype 0; re-stamp so the
     # two ppc slices are distinct (else they collide in lipo and dyld mis-routes).
@@ -150,18 +162,18 @@ build_slice lion
 
 echo "==> lipo ppc pairs on $BUILD_HOST -> fat <mod>ppc.dylib"
 for m in $MODS; do
-  scp -q "$OUT/${m}-g3.dylib" "$BUILD_HOST:/tmp/${m}-g3.dylib"
-  scp -q "$OUT/${m}-g4.dylib" "$BUILD_HOST:/tmp/${m}-g4.dylib"
+  scp -q "${SSH_OPTS[@]}" "$OUT/${m}-g3.dylib" "$BUILD_HOST:/tmp/${m}-g3.dylib"
+  scp -q "${SSH_OPTS[@]}" "$OUT/${m}-g4.dylib" "$BUILD_HOST:/tmp/${m}-g4.dylib"
 done
-ssh "$BUILD_HOST" "cd /tmp
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd /tmp
   for m in $MODS; do
     lipo -create \${m}-g3.dylib \${m}-g4.dylib -output \${m}ppc.dylib
   done"
 for m in $MODS; do
-  scp -q "$BUILD_HOST:/tmp/${m}ppc.dylib" "$OUT/${m}ppc.dylib"
+  scp -q "${SSH_OPTS[@]}" "$BUILD_HOST:/tmp/${m}ppc.dylib" "$OUT/${m}ppc.dylib"
   cp "$OUT/${m}-x86_64.dylib" "$OUT/${m}x86_64.dylib"
 done
-ssh "$BUILD_HOST" "rm -f /tmp/cgame-*.dylib /tmp/qagame-*.dylib /tmp/ui-*.dylib /tmp/cgameppc.dylib /tmp/qagameppc.dylib /tmp/uippc.dylib"
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "rm -f /tmp/cgame-*.dylib /tmp/qagame-*.dylib /tmp/ui-*.dylib /tmp/cgameppc.dylib /tmp/qagameppc.dylib /tmp/uippc.dylib"
 
 # tidy the per-slice intermediates, keep only the six shipping dylibs
 rm -f "$OUT"/*-g3.dylib "$OUT"/*-g4.dylib "$OUT"/*-x86_64.dylib

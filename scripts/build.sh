@@ -37,7 +37,7 @@ esac
 # When the caller has not pinned one, ask pick-build-host.sh for a host that is
 # reachable and idle, and CLAIM it for the duration so nothing takes it mid-build.
 # The claim is a lock ON the mini, so it is visible to the Q1/Q2/Half-Life sister
-# projects too — the flock below only serialises builds from THIS checkout.
+# projects too — the lock below only serialises builds from THIS checkout.
 # build-fat.sh pins BUILD_HOST for all four slices, so this only fires for a
 # standalone build.sh run.
 BUILD_HOST_CLAIMED=0
@@ -71,17 +71,29 @@ elif [ "${BUILD_HOST_PRECLAIMED:-0}" != 1 ]; then
   BUILD_HOST_CLAIMED=1
   echo "[build] claimed caller-pinned build host: $BUILD_HOST"
 fi
-trap '[ "$BUILD_HOST_CLAIMED" = 1 ] && "$PROJ_LOCAL/scripts/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
+trap '[ -z "${LOCK_HELD:-}" ] || rm -rf "$LOCK"; [ "$BUILD_HOST_CLAIMED" = 1 ] && "$PROJ_LOCAL/scripts/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
 
-LOCK="$PROJ_LOCAL/build/.build.lock"
+LOCK="$PROJ_LOCAL/build/.build.lock.d"
 
 mkdir -p "$PROJ_LOCAL/build"
 
 # Serialize g3+g4: both are ARCH=ppc, rsync to the same remote tree and make
 # in the same dir; concurrent runs race .o files and stamp the wrong CPU
 # subtype (a g3 binary that reports ppc7400 crashes in AppKit on Panther).
-exec 9>"$LOCK"
-flock -w 600 9 || { echo "build.sh: timed out waiting for $LOCK"; exit 1; }
+SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+
+# mkdir lock (flock is absent on macOS); a lock whose owner pid is gone is reclaimed.
+lock_acquire() {
+  local dir="$1" waited=0 max="$2"
+  until mkdir "$dir" 2>/dev/null; do
+    if [ -s "$dir/pid" ] && ! kill -0 "$(cat "$dir/pid")" 2>/dev/null; then rm -rf "$dir"; continue; fi
+    [ "$waited" -lt "$max" ] || return 1
+    sleep 2; waited=$((waited + 2))
+  done
+  echo $$ > "$dir/pid"
+}
+lock_acquire "$LOCK" 600 || { echo "build.sh: lock timeout on $LOCK"; exit 1; }
+LOCK_HELD=1
 
 case "$TARGET" in
   g3)
@@ -188,7 +200,7 @@ case "$TARGET" in
 esac
 
 echo "==> [$TARGET] rsync $PROJ_LOCAL/ -> $BUILD_HOST:$PROJ_REMOTE/"
-rsync -az --delete \
+rsync -az -e "ssh ${SSH_OPTS[*]}" --delete \
   --exclude='.git' --exclude='build/' --exclude='benchmarks/' \
   --exclude='.venv/' --exclude='.claude/' --exclude='*.o' --exclude='*.d' \
   "$PROJ_LOCAL/" "$BUILD_HOST:$PROJ_REMOTE/"
@@ -200,7 +212,7 @@ echo "==> [$TARGET] make on $BUILD_HOST (ARCH=$ARCH CC=$CC min=$VMIN)"
 # opengl1 renderer straight into the binary -> a single Mach-O to deploy (no
 # separate renderer_*.dylib). Make also builds rend2 executables; this script
 # selects GL1 for legacy GPUs. build-arm64.sh selects rend2 for Apple Silicon.
-ssh "$BUILD_HOST" "cd $PROJ_REMOTE
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd $PROJ_REMOTE
   PLATFORM=darwin ARCH=$ARCH make clean >/dev/null 2>&1 || true
   PLATFORM=darwin ARCH=$ARCH CC='$CC' \\
     CFLAGS='$CPUFLAGS' \\
@@ -214,11 +226,11 @@ ssh "$BUILD_HOST" "cd $PROJ_REMOTE
 REMOTE_BIN="$PROJ_REMOTE/build/release-darwin-$ARCH/ioquake3.$ARCH"
 LOCAL_BIN="$PROJ_LOCAL/build/ioquake3-$TARGET"
 echo "==> [$TARGET] retrieve $REMOTE_BIN"
-ssh "$BUILD_HOST" "test -f $REMOTE_BIN || { echo 'MISSING $REMOTE_BIN — build output dir:'; ls -la $PROJ_REMOTE/build/release-darwin-$ARCH/ 2>/dev/null; exit 1; }"
+ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "test -f $REMOTE_BIN || { echo 'MISSING $REMOTE_BIN — build output dir:'; ls -la $PROJ_REMOTE/build/release-darwin-$ARCH/ 2>/dev/null; exit 1; }"
 # Drop any previous artifact first: if the scp below fails, the verify step must
 # not pass on a stale binary left from an earlier run.
 rm -f "$LOCAL_BIN"
-scp -q "$BUILD_HOST:$REMOTE_BIN" "$LOCAL_BIN"
+scp -q "${SSH_OPTS[@]}" "$BUILD_HOST:$REMOTE_BIN" "$LOCAL_BIN"
 [ -f "$LOCAL_BIN" ] || { echo "build.sh: retrieve produced no $LOCAL_BIN"; exit 1; }
 
 # Re-stamp the Mach-O cpusubtype for the ppc slices. Apple's ld stamps the link

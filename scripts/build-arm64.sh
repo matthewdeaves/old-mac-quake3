@@ -45,7 +45,8 @@ OUT="$PROJ/build"
 # build, anything inside it must change the hash. build/ is this repo's build
 # output living inside the source tree, and hashing it would move the hash
 # whenever a build had run.
-. "$(cd "$(dirname "$0")" && pwd)/source-stamp.sh"
+# shellcheck source=/dev/null
+. "$("$(cd "$(dirname "$0")" && pwd)/shared.sh" --resolve source-stamp.sh)"
 Q3_STAMP_EXCLUDES='.git/
 build/
 benchmarks/

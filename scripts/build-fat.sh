@@ -42,7 +42,8 @@ BUILD_FAT_START_TS="$(date +%s)"
 # build, anything inside it must change the hash. build/ is this repo's build
 # output living inside the source tree, and hashing it would move the hash
 # whenever a build had run.
-. "$HERE/source-stamp.sh"
+# shellcheck source=/dev/null
+. "$("$HERE/shared.sh" --resolve source-stamp.sh)"
 Q3_STAMP_EXCLUDES='.git/
 build/
 benchmarks/

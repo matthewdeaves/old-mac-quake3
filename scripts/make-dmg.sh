@@ -156,7 +156,7 @@ cp -a "$APP_SRC" "$IMG/ioquake3.app"
 # the command file -- a hidden dir would silently get left behind on the
 # image by that gesture and break the fix on next run.
 mkdir -p "$IMG/fix-support"
-cp "$REPO_ROOT/scripts/clear-launch-quarantine.sh" "$IMG/fix-support/clear-launch-quarantine.sh"
+cp "$("$REPO_ROOT/scripts/shared.sh" --resolve clear-launch-quarantine.sh)" "$IMG/fix-support/clear-launch-quarantine.sh"
 cp "$REPO_ROOT/scripts/bundle/set-bundle-bit"       "$IMG/fix-support/set-bundle-bit"
 cp "$REPO_ROOT/scripts/bundle/Fix Launch Problems.command" "$IMG/Fix Launch Problems.command"
 chmod +x "$IMG/fix-support/clear-launch-quarantine.sh" "$IMG/fix-support/set-bundle-bit" "$IMG/Fix Launch Problems.command"

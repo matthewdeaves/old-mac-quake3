@@ -212,7 +212,7 @@ the `cvarTable_t` entry that registers each one are both inside the same
 `#ifdef` in `code/game/g_main.c`. This repo's baseq3 game module is built with
 `BASEGAME_CFLAGS`, not `MISSIONPACK_CFLAGS` (`Makefile`'s `DO_GAME_CC`), and
 ships `BUILD_MISSIONPACK=0` everywhere it sets it
-(`scripts/build-gamedylibs.sh`, `scripts/build-gamedylibs-arm64.sh`,
+(`scripts/build-gamedylibs.sh`, `scripts/build-gamedylibs.sh arm64`,
 `scripts/build-server-linux.sh`) - so none of that code is in the binary this
 repo ships. Confirmed by reading the actual guarded ranges, not assumed from
 upstream docs.

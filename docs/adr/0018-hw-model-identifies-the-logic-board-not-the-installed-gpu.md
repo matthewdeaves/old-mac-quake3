@@ -30,7 +30,7 @@ spec pages, cross-checked per model):
 | 1.0 GHz / 1.25 GHz | (GeForce4 MX or Ti pattern continues) | |
 
 **A Radeon 9000 Pro - what our own the 733 MHz G4 bench unit has, and what
-`scripts/bundle/autoexec-quicksilver.cfg` is tuned around - was never a
+`scripts/bundle/autoexec-g4-radeon9000.cfg` is tuned around - was never a
 factory or build-to-order option for `PowerMac3,5` at any speed grade.** Our
 bench unit's card is an aftermarket AGP upgrade, not representative of what
 a `PowerMac3,5` owner has by default. A real owner with the actual factory
@@ -81,7 +81,7 @@ rather than inferred, and it is written down so nobody re-derives it from
 scratch or "fixes" it with an unbenched guess.
 
 **Lost**: nothing shipped changes. A `PowerMac3,5` owner with a stock Radeon
-7500 or GeForce4 Ti still gets `autoexec-quicksilver.cfg`'s Radeon-9000-Pro
+7500 or GeForce4 Ti still gets `autoexec-g4-radeon9000.cfg`'s Radeon-9000-Pro
 tuning regardless.
 
 **Open**: if a second physical `PowerMac3,5` or `PowerMac3,1` with a

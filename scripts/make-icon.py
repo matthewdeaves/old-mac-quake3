@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-make-icon.py — end-to-end Mac OS icon pipeline for the QuakeSpasm PPC port.
+make-icon.py — end-to-end Mac OS icon pipeline for the ioquake3 old-Mac port.
 
 Takes a source PNG (any background — solid white, solid black, or already
 transparent) and produces a Mac OS .icns file that renders correctly on
@@ -43,16 +43,16 @@ Usage:
                               [--no-readme-refresh]
 
 Examples:
-  # Default: auto-detect bg, write to MacOSX/QuakeSpasm.icns, refresh README PNGs.
+  # Default: auto-detect bg, write to MacOSX/ioquake3.icns, refresh README PNGs.
   scripts/make-icon.py
 
   # Already-transparent PNG (e.g. hand-cleaned in Photoshop), just build the ICNS.
-  scripts/make-icon.py MacOSX/newiconfinal.png --keep-bg
+  scripts/make-icon.py MacOSX/icon-source.png --keep-bg
 
   # Custom thresholds (white bg with weaker AA fringe).
   scripts/make-icon.py source.png --bg white --hard 245 --soft 220
 
-Pre-reqs: Pillow, numpy, scipy. The project's ~/quakespasm/.venv has them.
+Pre-reqs: Pillow, numpy, scipy. Install them with pip into a venv.
 """
 
 import argparse
@@ -345,9 +345,9 @@ def parse_args() -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     p.add_argument("source", type=Path, nargs="?", default=None,
-                   help="source PNG (any bg). Default: MacOSX/newiconfinal.png under repo root.")
+                   help="source PNG (any bg). Default: MacOSX/icon-source.png under repo root.")
     p.add_argument("-o", "--output", type=Path, default=None,
-                   help="output .icns path (default: MacOSX/QuakeSpasm.icns under repo root)")
+                   help="output .icns path (default: MacOSX/ioquake3.icns under repo root)")
     p.add_argument("--bg", choices=["auto", "white", "black", "transparent"], default="auto",
                    help="background colour to strip (default: auto-detect from corners). "
                         "'transparent' = source already has an alpha channel, skip removal.")
@@ -367,7 +367,7 @@ def parse_args() -> argparse.Namespace:
                    help="also save the post-bg-removal RGBA PNG here (for inspection)")
     p.add_argument("--no-readme-refresh", dest="readme_refresh",
                    action="store_false", default=True,
-                   help="skip refreshing docs/images/quakespasm-icon{,-256}.png "
+                   help="skip refreshing docs/images/ioquake3-icon{,-256}.png "
                         "(default: refresh if docs/images/ exists)")
     return p.parse_args()
 

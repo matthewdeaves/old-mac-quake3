@@ -28,6 +28,8 @@ VERSION="${1:?usage: release-check.sh <version> [machine ...]}"
 shift || true
 MACHINES=("$@")
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=common.sh
+. "$HERE/common.sh"
 REPO_ROOT="$(cd "$HERE/.." && pwd)"
 DMG="$REPO_ROOT/dist/ioquake3-OldMac-$VERSION.dmg"
 
@@ -114,14 +116,14 @@ for m in "${MACHINES[@]}"; do
     warn "$m busy (another session holds it) - skipped"
     continue
   fi
-  if ! ssh -n -o ConnectTimeout=8 "$m" true 2>/dev/null; then
+  if ! ssh -n "${SSH_OPTS[@]}" "$m" true 2>/dev/null; then
     warn "$m unreachable - skipped"
     _release_held
     continue
   fi
 
   # 4a. the installed bundle is the version we think it is
-  GOT=$(ssh -n -o ConnectTimeout=8 "$m" \
+  GOT=$(ssh -n "${SSH_OPTS[@]}" "$m" \
     'f=/Applications/Quake3/ioquake3.app/Contents/Info.plist; [ -f "$f" ] && grep -A1 CFBundleVersion "$f" | tail -1 | sed "s/.*<string>//;s|</string>.*||"' 2>/dev/null)
   if [ "$GOT" = "$VERSION" ]; then
     pass "$m has $VERSION installed"
@@ -130,7 +132,7 @@ for m in "${MACHINES[@]}"; do
   fi
 
   # 4b. no loose Mach-O called "ioquake3" beside the bundle (issue #10)
-  if ssh -n -o ConnectTimeout=8 "$m" 'test -f /Applications/Quake3/ioquake3' 2>/dev/null; then
+  if ssh -n "${SSH_OPTS[@]}" "$m" 'test -f /Applications/Quake3/ioquake3' 2>/dev/null; then
     fail "$m still has a loose ./ioquake3 beside the .app (double-click footgun, issue #10)"
   else
     pass "$m install dir has no duplicate 'ioquake3'"

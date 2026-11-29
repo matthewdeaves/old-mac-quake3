@@ -26,7 +26,7 @@ renderer with TERM/KILL as a routine capture cleanup.
 ## Playback pacing
 
 The deployment hook identifies the QEMU display in the device tree and writes
-a VM-only installed `autoexec-sawtooth-darwin8.cfg` with `com_maxfps 60`.
+a VM-only installed `autoexec-g4-gf2mx-darwin8.cfg` with `com_maxfps 60`.
 This avoids rendering unnecessary frames in light scenes while the host also
 services emulated audio. Timedemo bypasses the play cap. The hook does not apply
 to physical Macs and does not disable graphics effects or texture compression.

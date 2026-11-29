@@ -29,12 +29,12 @@ Screenshots run separately from timing and are not FPS samples.
 
 The the G4 mini's trilinear change has no measurable FPS cost. Matched screenshots
 show the same geometry and lighting with smoother texture filtering. Keep it
-in `autoexec-mini-g4.cfg`. The anomalous first baseline run is retained in the
+in `autoexec-g4-radeon9200.cfg`. The anomalous first baseline run is retained in the
 raw data and excluded by the normal warm-up rule.
 
 The Macmini3,1 reports a GeForce 9400 with 256 MB VRAM. Its old generic Intel
 settings left full-resolution textures, dynamic lights and anisotropic filtering
-disabled. The new `autoexec-mini-sl.cfg` uses full-resolution textures, dynamic
+disabled. The new `autoexec-x86-gf9400.cfg` uses full-resolution textures, dynamic
 lights, 8x AF and trilinear, retaining S3TC and leaving multisampling off. Its
 119.2 FPS result is above the Intel 60 FPS floor. Flare visibility checks use
 interval 8, already used on PowerPC: this keeps the sprites and their fades,

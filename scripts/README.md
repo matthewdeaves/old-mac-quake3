@@ -1,15 +1,15 @@
 # scripts/ - the pipeline
 
-Build, deploy, bench and release tooling, adapted from the QuakeSpasm sister
-port. Contracts and gotchas are in [`CLAUDE.md`](CLAUDE.md); the decisions
-behind them are in [`../docs/adr/`](../docs/adr/).
+Build, deploy, bench and release tooling for this port. Contracts and gotchas
+are in [`CLAUDE.md`](CLAUDE.md); the decisions behind them are in
+[`../docs/adr/`](../docs/adr/).
 
 ## Pipeline
 
 ```
 build.sh <g3|g4|lion|i386>                 # one slice on a claimed Intel build host -> build/ioquake3-<t>
 build-fat.sh                             # four slices + arm64 if present, lipo -> build/ioquake3-fat
-build-gamedylibs.sh                      # the 6 native game dylibs -> build/gamedylibs/
+build-gamedylibs.sh [arm64]              # the 6 native game dylibs (arm64: the 3 Apple Silicon ones, run locally) -> build/gamedylibs/
 make-app.sh                              # -> build/ioquake3.app
 make-dmg.sh [version]                    # -> dist/ioquake3-OldMac-<v>.dmg  (Tiger G4 only)
 deploy.sh <host>                         # fat binary + app + cfg -> /Applications/Quake3/
@@ -33,7 +33,7 @@ make-icon.py <source.png>                # -> MacOSX/ioquake3.icns, see adr/0014
 the build-host script at this repo's pin (`shared-scripts.pin`) through
 `shared.sh`, adding only the port files the pinned copy cannot find (`dmg-port.conf`,
 `bench-adapter.sh`). Edit the canonical script in old-mac-build-host, never the
-shim's target. `common.sh` (the one `SSH_OPTS` and `res_guard`), `claim-self.sh`
+shim's target. `common.sh` (the one `SSH_OPTS`, `res_guard`, the `slice_flags` table), `claim-self.sh`
 (host lock) and `rsync-extra.sh` are sourced, not run.
 
 ## Bench tools
@@ -53,7 +53,7 @@ and `docs/fleet-hosts.md` in old-mac-build-host. Specs and slice mapping:
 
 ## bundle/
 
-`autoexec-<arch|machine>.cfg` - the per-arch baselines and per-machine overlays
+`autoexec-<arch|cpu-gpu class>.cfg` - the per-arch baselines and per-class overlays
 bundled into the app's `Resources/` (`../docs/adr/0007`). `Info.plist`, and
 `set-bundle-bit` plus its source (`../docs/adr/0014`).
 

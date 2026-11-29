@@ -47,7 +47,7 @@ value on our G3 and the right one on our G4. Auto-select can never reach 3: it
 picks 2 whenever `GL_EXT_compiled_vertex_array` is present and both drivers
 report it.
 
-Shipped as `r_primitives 3` in `autoexec-yosemite.cfg` and `autoexec-ppc750.cfg`
+Shipped as `r_primitives 3` in `autoexec-g3-rage128.cfg` and `autoexec-ppc750.cfg`
 only. The preference **reverses again** on the same G3 under Tiger (20.8 for 3,
 21.4 for 2), which is part of the much larger Panther/Tiger gap in #15.
 

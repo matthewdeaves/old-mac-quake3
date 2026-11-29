@@ -1,54 +1,57 @@
 #!/usr/bin/env bash
 #
-# build-gamedylibs.sh — build the three game modules (cgame, qagame, ui) as
-# NATIVE dylibs for all three arches and lipo the PPC pair, producing six files
-# in build/gamedylibs/:
-#
-#   cgameppc.dylib  qagameppc.dylib  uippc.dylib       (fat ppc750 + ppc7400)
-#   cgamex86_64.dylib  qagamex86_64.dylib  uix86_64.dylib
-#
-# WHY: the stock ppc build already JIT-compiles the QVM bytecode to native PPC
-# (vm_powerpc.c, vm_cgame/game/ui default "2"=VMI_COMPILED), so this is NOT an
-# "interpreter -> native" win — it's a real-compiler-over-JIT + dropped-QVM-
-# sandbox-masking win, measured at +1.3% fps on the 733 MHz G4 (see docs/PROFILING.md).
-#
-# make-app.sh drops these into ioquake3.app/Contents/MacOS/baseq3/. On macOS that
-# path is fs_apppath/baseq3 (files.c #ifdef MACOS_X), a search dir that FS_FindVM
-# scans BEFORE the user's pak8.pk3 QVM — so with vm_cgame/game/ui 0 (set in the
-# arch autoexec cfgs) the engine loads these instead of JIT-compiling the QVM.
-# dyld selects the arch slice from the fat dylib; FS_FindVM auto-falls-back to the
-# QVM if a dylib is missing, wrong-arch, or the client is on a pure server
-# (!fs_numServerPaks). So the single fat .app self-selects and degrades safely.
-#
-# Mirrors build-fat.sh: per-slice flags match build.sh; lipo runs on the Lion mini
-# (no lipo on Linux); ppc cpusubtypes are re-stamped (ppc750=9, ppc7400=10) before
-# lipo so a G3 loads the no-AltiVec slice and a G4 the AltiVec one. Every stamp is
-# then asserted with lipo — never assume the compiler got it right.
-#
-# Both ppc members build against the 10.3.9 SDK at min 10.3 and the x86_64 one at
-# min 10.6, matching build.sh: dyld grades by CPU subtype alone, so the OS floor
-# of a slice has to be the lowest OS its CPU family can run.
+# build-gamedylibs.sh [arm64] - the native cgame, qagame and ui dylibs in
+# build/gamedylibs/: cgame/qagame/ui + ppc (fat ppc750+ppc7400) and x86_64, built
+# on a claimed Intel host; or, with `arm64`, the three arm64 ones, built locally
+# on an Apple Silicon Mac. Why and how they load: docs/adr/0008 (native modules),
+# docs/adr/0003 (re-stamp and assert), docs/adr/0017 (arm64, vmMain).
 #
 set -euo pipefail
 
-# Pin ONE Intel build host for the whole run and claim it, exactly as build.sh /
-# build-fat.sh do — this script rsyncs, builds three slices and lipos, so it must
-# hold the same box throughout and must not have another project take it midway.
-# Explicit BUILD_HOST always wins. See scripts/pick-build-host.sh --status.
-# HERE is resolved ONCE, up front: the EXIT trap below must still find the picker
-# even if this script later cd's, and re-deriving it from $0 inside the trap would
-# break silently there (the release is stderr-suppressed, so the lock would just
-# leak until the stale sweep reclaimed it).
+# HERE is resolved up front: the EXIT trap below must still find the picker
+# after any cd.
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # Modern lipo prints PowerPC slices as "unknown" (#57); read the headers instead.
 # shellcheck source=scripts/macho-archs.sh
 . "$HERE/macho-archs.sh"
 # shellcheck source=common.sh
 . "$HERE/common.sh"
+
+# Native arm64 on Apple Silicon: the Intel build hosts cannot make arm64.
+# BUILD_MISSIONPACK=0 (we ship baseq3 only). CFLAGS and SHLIBLDFLAGS are make
+# arguments because the Makefile assigns both itself; -Wl,-U,_com_altivec stays
+# because the modules reference com_altivec and the engine supplies it. The
+# modules are signed: an unsigned arm64 Mach-O is SIGKILLed on load, and a
+# module that fails to load is silently replaced by the QVM.
+build_arm64_local() {
+  local proj vmin="${Q3_ARM64_MIN:-11.0}" out m f got
+  proj="$(cd "$HERE/.." && pwd)"; out="$proj/build/gamedylibs"
+  [ "$(uname -m)" = "arm64" ] || { echo "build-gamedylibs: arm64 needs an Apple Silicon Mac (uname -m says $(uname -m))" >&2; exit 1; }
+  mkdir -p "$out"
+  echo "==> building cgame/qagame/ui (arm64, macOS $vmin)"
+  ( cd "$proj" && PLATFORM=darwin ARCH=arm64 make clean >/dev/null 2>&1 || true )
+  ( cd "$proj" && PLATFORM=darwin ARCH=arm64 CC=/usr/bin/clang \
+      CFLAGS="-arch arm64 -mmacosx-version-min=$vmin -O3 -Qunused-arguments" \
+      BUILD_CLIENT=0 BUILD_SERVER=0 BUILD_GAME_SO=1 BUILD_GAME_QVM=0 \
+      BUILD_MISSIONPACK=0 USE_CURL=0 USE_OPENAL=0 USE_CODEC_VORBIS=0 USE_LOCAL_HEADERS=1 \
+      make -j"$(sysctl -n hw.ncpu)" HAVE_VM_COMPILED= NOTSHLIBCFLAGS= \
+        SHLIBLDFLAGS="-dynamiclib -arch arm64 -mmacosx-version-min=$vmin -Wl,-U,_com_altivec" )
+  for m in cgame qagame ui; do
+    f="$out/${m}arm64.dylib"
+    cp "$proj/build/release-darwin-arm64/baseq3/${m}arm64.dylib" "$f" || { echo "build-gamedylibs: make produced no ${m}arm64.dylib" >&2; exit 1; }
+    chmod u+w "$f"; strip -x "$f"
+    codesign --force --sign - "$f"; codesign --verify --verbose=1 "$f"
+    got=$(lipo -info "$f" | sed 's/.*: //' | tr -d ' ')
+    [ "$got" = "arm64" ] || { echo "build-gamedylibs: ${m} is '$got', want 'arm64'" >&2; exit 1; }
+    echo "    ${m}arm64.dylib  $got"
+  done
+}
+if [ "${1:-}" = arm64 ]; then build_arm64_local; exit 0; fi
+
 claim_build_host "build-gamedylibs"
 trap '[ -z "${LOCK_HELD:-}" ] || rm -rf "$LOCK"; [ "$BUILD_HOST_CLAIMED" = 1 ] && "$HERE/pick-build-host.sh" --release "$BUILD_HOST" >/dev/null 2>&1; true' EXIT
 PROJ_LOCAL="$(cd "$(dirname "$0")/.." && pwd)"
-# Same owned child as build.sh; see the note there before changing it.
+# Same owned child as build.sh.
 PROJ_REMOTE="oldmac/quake3/src"
 case "$PROJ_REMOTE" in
   oldmac/quake3/src) ;;
@@ -69,22 +72,13 @@ rsync_tree() {
     --exclude='.venv/' --exclude='.claude/' --exclude='*.o' --exclude='*.d' "$PROJ_LOCAL/" "$BUILD_HOST:$PROJ_REMOTE/"
 }
 
-# $1=target(g3|g4|lion) — build the three game dylibs for one slice on the Lion mini,
-# pull them to $OUT/<mod><tag>.dylib and (for ppc) re-stamp the cpusubtype.
+# $1=target(g3|g4|lion) - build the three game dylibs for one slice on the build host,
+# pull them to $OUT/<mod>-<tag>.dylib and (for ppc) re-stamp the cpusubtype.
 build_slice() {
-  local T="$1" ARCH CC SDK CPUFLAGS tag stamp want
-  case "$T" in
-    g3)   ARCH=ppc;    CC=/usr/bin/gcc-4.0; SDK=/Developer/SDKs/MacOSX10.3.9.sdk
-          CPUFLAGS="-isysroot $SDK -arch ppc750 -mcpu=750 -mmacosx-version-min=10.3 -O3"
-          tag=g3; stamp='\x09'; want=ppc750 ;;
-    g4)   ARCH=ppc;    CC=/usr/bin/gcc-4.0; SDK=/Developer/SDKs/MacOSX10.3.9.sdk
-          CPUFLAGS="-isysroot $SDK -arch ppc7400 -mcpu=7400 -faltivec -mtune=7450 -mmacosx-version-min=10.3 -O3 -isystem /usr/lib/gcc/powerpc-apple-darwin10/4.0.1/include"
-          tag=g4; stamp='\x0a'; want=ppc7400 ;;
-    lion) ARCH=x86_64; CC=/usr/bin/clang
-          CPUFLAGS="-arch x86_64 -mmacosx-version-min=10.6 -O3 -Qunused-arguments"
-          tag=x86_64; stamp=; want=x86_64 ;;
-    *) echo "build-gamedylibs: bad target '$T'"; exit 2 ;;
-  esac
+  local T="$1" tag stamp
+  slice_flags "$T" || { echo "build-gamedylibs: bad target '$T'"; exit 2; }
+  case "$T" in g3) tag=g3; stamp='\x09' ;; g4) tag=g4; stamp='\x0a' ;; *) tag=x86_64; stamp= ;; esac
+  local want="$SUBTYPE"
   echo "==> [$T] make game dylibs (ARCH=$ARCH)"
   ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd $PROJ_REMOTE
     PLATFORM=darwin ARCH=$ARCH make clean >/dev/null 2>&1 || true
@@ -99,13 +93,10 @@ build_slice() {
     rm -f "$OUT/${m}-${tag}.dylib"
     scp -q "${SSH_OPTS[@]}" "$BUILD_HOST:$PROJ_REMOTE/build/release-darwin-$ARCH/baseq3/${m}${ARCH}.dylib" "$OUT/${m}-${tag}.dylib"
     [ -f "$OUT/${m}-${tag}.dylib" ] || { echo "build-gamedylibs: no ${m}-${tag}.dylib retrieved"; exit 1; }
-    # Apple ld stamps the generic-crt game dylib as ppc subtype 0; re-stamp so the
-    # two ppc slices are distinct (else they collide in lipo and dyld mis-routes).
+    # Apple ld stamps the game dylib ppc subtype 0; re-stamp so the two ppc slices differ.
     if [ -n "$stamp" ]; then
       printf "$stamp" | dd of="$OUT/${m}-${tag}.dylib" bs=1 seek=11 count=1 conv=notrunc 2>/dev/null
     fi
-    # Assert rather than assume. -faltivec defeats -mcpu='s stamping, and a
-    # generic `ppc` member here would be graded onto every PowerPC host.
     if command -v otool >/dev/null 2>&1; then
       got=$(macho_archs "$OUT/${m}-${tag}.dylib" || true)
     else

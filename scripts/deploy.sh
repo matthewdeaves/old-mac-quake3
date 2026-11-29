@@ -2,7 +2,7 @@
 #
 # deploy.sh <host> — ship the fat binary + per-machine config to a bench
 # Mac. Quake III runs from /Applications/Quake3/ with baseq3/ alongside the
-# binary (no .app needed for benching). Adapted from ~/quakespasm/scripts.
+# binary (no .app needed for benching).
 #
 # Game data (baseq3/*.pk3) is NOT shipped by this script — it originates on
 # the data-source host (the one with Q3 installed) and is copied by

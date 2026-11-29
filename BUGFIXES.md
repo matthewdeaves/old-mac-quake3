@@ -4,6 +4,9 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/BUGFIXES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
+## 2026-11-29 Slice flags held twice; why the GCC 14 PowerPC flags are what they are
+`build.sh` and `build-gamedylibs.sh` each carried the g3/g4/lion flag table; both now call `slice_flags` in `scripts/common.sh`. GCC 14 flags (#39, recipe from old-mac-quakespasm#37): `-nostdinc` plus explicit `-isystem` order, because GCC 14's fixincludes pulls a mismatched `machine/ansi.h` whatever the SDK; `-fnext-runtime`, because it defaults to the GNU ObjC runtime, which cannot talk to Cocoa; `-Wno-error=incompatible-pointer-types`, because rend2 passes a `uint32_t *` where `SDL_opengl.h` wants a `GLuint *` (same size on 32-bit; Apple gcc-4.0 only warned); `-maltivec -mabi=altivec`, not `-faltivec` (FSF spelling); `gcc14-ppc-objc`, not `gcc14-ppc`, which has no cc1obj. Both ppc slices build against the 10.3.9 SDK at min 10.3, not 10.4: dyld grades by CPU subtype alone, so a G4 on Panther gets no fallback. i386 is min 10.4 and untested on hardware (no 32-bit-only Intel Mac in the fleet). The game-module scripts' design: `docs/adr/0008`, `0003`, `0017`; `build-gamedylibs.sh arm64` replaced `build-gamedylibs-arm64.sh`.
+
 ## 2026-09-29 `safebench.sh` never launched the game when `baseq3/qconsole.log` was absent
 `safebench.sh` never launched the game when `baseq3/qconsole.log` was absent: the pre-clean ssh ended on `mv -f qconsole.log qconsole.log.prev`, which returns 1 with no old log, so `pre_rc=1` skipped the launch and the run read NO-FPS-LINE with empty output.
 Full cause, fix and evidence: `docs/archive/BUGFIXES.md`, search the distinctive heading text.

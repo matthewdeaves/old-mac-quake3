@@ -54,8 +54,8 @@ all.** The honest bound: on Panther at this configuration, `r_primitives` and
 three runs cannot say more than that. That does not make them zero, and it does
 not refute the Tiger measurement, which is a different OS and driver.
 
-**What it does flag:** `autoexec-yosemite-darwin8.cfg` ships `r_primitives 2`
-for Tiger on a 2.9% difference, and `autoexec-yosemite.cfg` ships `3` for
+**What it does flag:** `autoexec-g3-rage128-darwin8.cfg` ships `r_primitives 2`
+for Tiger on a 2.9% difference, and `autoexec-g3-rage128.cfg` ships `3` for
 Panther on 5.2%. Both are smaller than what three runs resolve on this machine
 today. Neither value is wrong; the evidence under them is thinner than the
 comments imply, and separating a 5% effect here needs many more runs than three.
@@ -88,7 +88,7 @@ mode path that only `r_primitives 3` exercises) meeting a Rage 128 driver
 quirk, not narrowed further since the fleet has no second Rage 128 to
 discriminate driver-specific from card-specific.
 
-Both `autoexec-ppc750.cfg` and `autoexec-yosemite.cfg` now ship `r_primitives
+Both `autoexec-ppc750.cfg` and `autoexec-g3-rage128.cfg` now ship `r_primitives
 2`. The "below the noise floor" finding directly above still stands as the
 reason giving up 3 cost nothing measurable in fps; it just wasn't yet known to
 also be a correctness bug. Do not re-add `r_primitives 3` on this machine
@@ -110,7 +110,7 @@ q3dm0). And the fill saving does not exist: measured on the G3, demo four,
 
 Real sky is if anything faster - the Rage 128 is not sky-fill-bound here, so
 the cheap-sky path cost every reflection in the game for no measurable gain.
-Shipped: `r_fastsky "0"` on both `autoexec-yosemite.cfg` and
+Shipped: `r_fastsky "0"` on both `autoexec-g3-rage128.cfg` and
 `autoexec-ppc750.cfg`. **Do not re-propose `r_fastsky 2` on this machine** -
 the mirrors-back argument for it was already tested and failed on the actual
 mechanism (black portal, not a partial render).
@@ -153,7 +153,7 @@ does not have it. Nothing here to implement.
 ## NEGATIVE - com_hunkMegs/com_zoneMegs headroom is not a G3 risk (2026-08-28, issue #8)
 
 Engine defaults (`code/qcommon/common.c:50-51`, `DEF_COMHUNKMEGS 128`,
-`DEF_COMZONEMEGS 24`) are unoverridden by both `autoexec-yosemite.cfg` and
+`DEF_COMZONEMEGS 24`) are unoverridden by both `autoexec-g3-rage128.cfg` and
 `autoexec-ppc750.cfg` - shipped total ~152 MB. Measured on the G3:
 448 MB physical RAM (`system_profiler SPHardwareDataType`, `hw.memsize`),
 leaving ~296 MB of headroom even before the OS's own footprint. No paging
@@ -188,8 +188,8 @@ waiting on got taken while the window existed rather than requesting a
 dedicated switch for it.
 
 **MEASURED**, `scripts/safebench.sh a G3 (Tiger) 800x600`, demo `four`,
-shipped production config (`autoexec-ppc750.cfg` + `autoexec-yosemite.cfg` +
-`autoexec-yosemite-darwin8.cfg`, i.e. `r_primitives 2` and nothing else
+shipped production config (`autoexec-ppc750.cfg` + `autoexec-g3-rage128.cfg` +
+`autoexec-g3-rage128-darwin8.cfg`, i.e. `r_primitives 2` and nothing else
 OS-specific - Tiger carries no quality overlay), 3 runs, median of runs 2
 and 3:
 
@@ -200,13 +200,13 @@ and 3:
 
 Compare the standing Panther number (`088c47d8`, above): **26.1 fps**, but
 that run is the FULL shipped Panther config, which includes
-`autoexec-yosemite-darwin7.cfg` - Panther's deliberate quality overlay
+`autoexec-g3-rage128-darwin7.cfg` - Panther's deliberate quality overlay
 (finer curve subdivision, full model LOD, trilinear filtering, detail
 textures, blob shadows), not just the shared baseline. Tiger has no
 equivalent overlay to compare against directly; the two "shipped" numbers
 are not the same effects level.
 
-**INFERRED**, not re-measured fresh: `autoexec-yosemite-darwin7.cfg`'s own
+**INFERRED**, not re-measured fresh: `autoexec-g3-rage128-darwin7.cfg`'s own
 header records that overlay's cost as measured, at the time the file was
 written: 33.35 -> 30.1 fps, about -9.7% (that measurement predates the
 `r_primitives` 3->2 revert, issue #26, so the absolute numbers are stale,
@@ -224,7 +224,7 @@ Under today's converged, explicitly-pinned config, Panther and Tiger
 perform within a few percent of each other at the same effects level; the
 real, large, and entirely intentional difference visible in the two
 *shipped* numbers is Panther spending its extra headroom on
-`autoexec-yosemite-darwin7.cfg`'s visual quality trade, not an unexplained
+`autoexec-g3-rage128-darwin7.cfg`'s visual quality trade, not an unexplained
 OS or driver defect. That trade is deliberate (file's own header: "the
 project rule is that above the floor effects beat frame rate") and correct
 to keep.

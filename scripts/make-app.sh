@@ -103,7 +103,7 @@ if [ -d "$GAMEDYLIBS" ]; then
   if [ "$A64" -eq 3 ]; then
     echo "    including all three arm64 modules"
   else
-    echo "    arm64 modules: $A64 of 3 (run scripts/build-gamedylibs-arm64.sh here for the rest)"
+    echo "    arm64 modules: $A64 of 3 (run scripts/build-gamedylibs.sh arm64 here for the rest)"
   fi
 else
   echo "make-app: missing $GAMEDYLIBS — run scripts/build-gamedylibs.sh first"; exit 1

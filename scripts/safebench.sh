@@ -26,7 +26,7 @@
 # hw.model, the GL renderer, the mode and the effective r_/cg_ cvars are
 # printed as "CFG:" lines (the "Applying bundled config" lines print before the
 # logfile opens, so they are not in qconsole.log). timedemo ignores com_maxfps,
-# but NOT vsync: a cfg that sets r_swapInterval 1 (autoexec-mini-intel does)
+# but NOT vsync: a cfg that sets r_swapInterval 1 (autoexec-x86-gma950 does)
 # benches vsync-quantised, which is what its players get. Check the printed
 # r_swapInterval before comparing classes.
 set -uo pipefail
@@ -102,7 +102,7 @@ boottime()  { ssh "${SSH_OPTS[@]}" "$M" 'sysctl -n kern.boottime' 2>/dev/null; }
 # delivered — a host that was merely stalled (sshd/network hiccup) and
 # self-recovers within the 240s window prints the same "back up" a real
 # power-cycle would. quake3#69, 2026-09-27: this genuinely happened —
-# safebench printed REBOOTING/"back up" for the G5 iMac, but kern.boottime
+# safebench printed REBOOTING/"back up" for a G5, but kern.boottime
 # (captured before the run, compared after) was byte-identical, proving no
 # reboot occurred. $BOOT_BEFORE is set by the caller right after the initial
 # `reachable` check.
@@ -172,7 +172,7 @@ run_deadline() {
 # refuses while ANY known game runs on the host, backgrounds the engine on the
 # guest with its own watchdog, and --stop is TERM only. It replaces the
 # in-session `&` launch this script used to do. Proven not to lose the WindowServer
-# session on Lion even though the launching ssh returns (the Lion mini, 2026-09-28).
+# session on Lion even though the launching ssh returns (a Lion host, 2026-09-28).
 SB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GPID=""
 stop_game() {
@@ -258,7 +258,7 @@ $(ssh "${SSH_OPTS[@]}" "$M" "
     # Fixed-string (-F), not -E: Lion's BSD grep refuses a long ERE alternation
     # with \"Regular expression too big\", and since stderr was thrown away
     # below this failed SILENTLY -- every CFG: line but hw.model came back
-    # empty on the Lion minis, even though the data was in the log
+    # empty on Lion hosts, even though the data was in the log
     # (old-mac-quake3#67). -F has no such compiled-pattern size limit.
     grep -F -e 'GL_RENDERER' -e 'MODE: ' -e ' com_gpu ' -e ' r_custom' -e ' cg_custom' \
       -e ' r_mode \"' -e ' cg_mode \"' -e ' r_fullscreen \"' -e ' cg_fullscreen \"' \
@@ -303,7 +303,7 @@ sleep 1
 #
 # A single failed reachable() right after a fullscreen timedemo can be a
 # transient sshd/network stall under the sustained CPU/GPU load, not a real
-# wedge: quake3#69 (2026-09-27 and 2026-09-28, the G5 iMac) both showed
+# wedge: quake3#69 (2026-09-27 and 2026-09-28, a G5) both showed
 # kern.boottime UNCHANGED across a "host UNRESPONSIVE" call — no reboot ever
 # happened, the host just answered ssh again on its own within reboot_m's
 # recovery poll. Give it a short grace window to self-recover BEFORE running

@@ -3,7 +3,7 @@
 from pathlib import Path
 import subprocess
 import tempfile
-import shutil, sys
+import os, shutil, sys
 if not shutil.which(os.environ.get('CC','cc')):
     print('SKIP: no C compiler'); sys.exit(77)
 source=Path('code/rend2/tr_fbo.c').read_text()

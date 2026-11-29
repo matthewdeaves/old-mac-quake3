@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # build.sh <g3|g4|lion|i386>: cross-compile ONE ioquake3 slice on a cross-build
-# host. Adapted from ~/quakespasm/scripts/build.sh.
+# host.
 #
 # IMPORTANT: ioquake3 uses its own top-level `Makefile` (env-var driven),
 # NOT Quake/Makefile.darwin like QuakeSpasm. Baseline is the last SDL 1.2
@@ -55,102 +55,8 @@ mkdir -p "$PROJ_LOCAL/build"
 lock_acquire "$LOCK" 600 || { echo "build.sh: lock timeout on $LOCK"; exit 1; }
 LOCK_HELD=1
 
-GCC14_HOME="$(gcc14_home "$BUILD_HOST")"
 case "$TARGET" in
-  g3)
-    ARCH=ppc; SDK=/Developer/SDKs/MacOSX10.3.9.sdk; VMIN=10.3; SUBTYPE=ppc750
-    if [ -n "$GCC14_HOME" ]; then
-      # GCC14 cross-compiler path (#39, build-host). Apple's own gcc-4.0
-      # does not exist on Sequoia at all - this is a different toolchain,
-      # not just a different SDK path. Recipe proven end-to-end by
-      # old-mac-quakespasm#37 (same SDK, same toolchain install) before
-      # being adapted here; see scripts/gcc14-ptrdiff-compat.h for the
-      # ptrdiff_t shim this path needs and why.
-      #
-      # gcc14-ppc-objc, NOT gcc14-ppc: the plain toolchain has no cc1obj,
-      # so sys_osx.m / SDLMain.m cannot compile on it at all. Hardcoded
-      # $GCC14_HOME is the build host's home: this string is expanded HERE
-      # before being embedded in the remote ssh/make command below.
-      CC14BASE="$GCC14_HOME/gcc14-ppc-objc"
-      GCCINCBASE="$CC14BASE/lib/gcc/powerpc-apple-darwin8/14.2.0"
-      SDK="$GCC14_HOME/SDKs/MacOSX10.3.9.sdk"
-      CC="$CC14BASE/bin/powerpc-apple-darwin8-gcc"
-      # -nostdinc + explicit -isystem order: without it GCC14's own
-      # fixincludes pulls a mismatched machine/ansi.h regardless of SDK.
-      # -fnext-runtime: this GCC defaults to the GNU ObjC runtime, which
-      # cannot talk to real Cocoa/Foundation; applies repo-wide via CFLAGS
-      # since ioquake3's Makefile has no separate OBJCFLAGS - harmless on
-      # the .c files it also touches.
-      # -Wno-error=incompatible-pointer-types: rend2 passes a uint32_t* where
-      # code/SDL12/include/SDL_opengl.h's own `typedef unsigned long GLuint`
-      # wants a GLuint* (tr_bsp.c R_MergeLeafSurfaces). Same 4-byte type on
-      # this 32-bit target either way - Apple's gcc-4.0 only ever warned on
-      # it; GCC14 makes this class of mismatch a hard error by default. Flag
-      # only, no source change - downgrades it back to a warning.
-      CPUFLAGS="-isysroot $SDK -arch ppc -mcpu=750 -mmacosx-version-min=$VMIN -O3 -nostdinc -isystem $GCCINCBASE/include -isystem $GCCINCBASE/../../../../powerpc-apple-darwin8/include -isystem $SDK/usr/include -iframework $SDK/System/Library/Frameworks -include scripts/gcc14-ptrdiff-compat.h -fnext-runtime -Wno-error=incompatible-pointer-types"
-    else
-      CC=/usr/bin/gcc-4.0
-      # -arch ppc750 stamps cpusubtype 9 AND leaves __ALTIVEC__ undefined,
-      # so no AltiVec instructions reach the 449 MHz G3 (no vector unit).
-      CPUFLAGS="-isysroot $SDK -arch ppc750 -mcpu=750 -mmacosx-version-min=$VMIN -O3"
-    fi ;;
-  g4)
-    ARCH=ppc; SDK=/Developer/SDKs/MacOSX10.3.9.sdk; VMIN=10.3; SUBTYPE=ppc7400
-    # 10.3.9 SDK at min 10.3, NOT 10.4u/min-10.4, on both toolchain paths:
-    # dyld grades slices by CPU subtype alone, so a G4 on Panther is handed
-    # this slice with no fallback to the min-10.3 ppc750 one. A 10.4-built
-    # slice is simply dead there. AltiVec codegen is independent of the SDK,
-    # so this costs nothing on Tiger.
-    if [ -n "$GCC14_HOME" ]; then
-      # GCC14 cross-compiler path (#39, build-host) - see the g3 case above
-      # for the ansi.h/ptrdiff_t/ObjC-runtime rationale, identical here
-      # since this is the same 10.3.9 SDK and same toolchain install. GCC14
-      # bundles its own altivec.h (found via -isystem $GCCINCBASE/include
-      # above); code/client/snd_mix.c's own include guard was fixed to
-      # actually pull it in on this path (df911b97).
-      #
-      # -maltivec -mabi=altivec, NOT -faltivec: FSF GCC's flag spelling,
-      # not Apple gcc's. cpusubtype is patched post-link below regardless
-      # of what -arch/-mcpu produces here, same as the Apple-toolchain path.
-      CC14BASE="$GCC14_HOME/gcc14-ppc-objc"
-      GCCINCBASE="$CC14BASE/lib/gcc/powerpc-apple-darwin8/14.2.0"
-      SDK="$GCC14_HOME/SDKs/MacOSX10.3.9.sdk"
-      CC="$CC14BASE/bin/powerpc-apple-darwin8-gcc"
-      CPUFLAGS="-isysroot $SDK -arch ppc -mcpu=7400 -maltivec -mabi=altivec -mmacosx-version-min=$VMIN -O3 -nostdinc -isystem $GCCINCBASE/include -isystem $GCCINCBASE/../../../../powerpc-apple-darwin8/include -isystem $SDK/usr/include -iframework $SDK/System/Library/Frameworks -include scripts/gcc14-ptrdiff-compat.h -fnext-runtime -Wno-error=incompatible-pointer-types"
-    else
-      CC=/usr/bin/gcc-4.0
-      # -arch ppc7400 stamps cpusubtype 10 AND defines __ALTIVEC__; -faltivec
-      # enables the AltiVec ABI/codegen, -mtune=7450 schedules for the G4 line.
-      # -isystem is required because <altivec.h> is a *compiler* header and
-      # -isysroot hides it.
-      CPUFLAGS="-isysroot $SDK -arch ppc7400 -mcpu=7400 -faltivec -mtune=7450 -mmacosx-version-min=$VMIN -O3 -isystem /usr/lib/gcc/powerpc-apple-darwin10/4.0.1/include"
-    fi ;;
-  lion)
-    ARCH=x86_64; CC=/usr/bin/clang
-    SDK=;        VMIN=10.6; SUBTYPE=x86_64
-    # min 10.6, not 10.7: a 64-bit Intel Mac on Snow Leopard grades to this
-    # slice too. The shipped libSDL-1.2.0.dylib is already built at 10.6.
-    CPUFLAGS="-arch x86_64 -mmacosx-version-min=$VMIN -O3 -Qunused-arguments" ;;
-  i386)
-    # 32-bit-only Intel: the 2006 Core Solo / Core Duo machines (Mac mini 1,1,
-    # iMac 4,1, MacBook 1,1, MacBook Pro 1,1). The only Intel Macs with no
-    # 64-bit mode, and they stop at 10.6.8.
-    #
-    # dyld grades by CPU subtype alone and never falls back, so without this
-    # slice those machines are handed nothing at all and the app does not
-    # launch. The shipped code/libs/macosx/libSDL-1.2.0.dylib already carries
-    # an i386 slice, so nothing else has to move.
-    #
-    # min 10.4, lower than the x86_64 slice's 10.6: an i386-only Mac may still
-    # be on Tiger or Leopard and there is nothing below this slice.
-    #
-    # ARCH=x86 rather than i386: that is what ioquake3's Makefile calls it,
-    # and q_platform.h keys ARCH_STRING "i386" off __i386__ regardless.
-    #
-    # NOT TESTED ON HARDWARE: no 32-bit-only Intel Mac exists in the fleet.
-    ARCH=x86;    CC=/usr/bin/clang
-    SDK=;        VMIN=10.4; SUBTYPE=i386
-    CPUFLAGS="-arch i386 -mmacosx-version-min=$VMIN -O3 -Qunused-arguments" ;;
+  g3|g4|lion|i386) slice_flags "$TARGET" ;;
   arm64)
     echo "build.sh: arm64 cannot be built on a Lion mini (its Xcode 4.6" >&2
     echo "build.sh: toolchain predates arm64), and the SDL 1.2 this engine" >&2
@@ -158,6 +64,19 @@ case "$TARGET" in
     exit 2 ;;
   *) echo "build.sh: unknown target '$TARGET' (want g3|g4|lion|i386)"; exit 2 ;;
 esac
+
+# Where the GCC 14 cross-compiler is installed it replaces Apple's gcc-4.0 for
+# both PowerPC slices (#39). gcc14-ppc-objc, not gcc14-ppc: only the former has
+# cc1obj, which sys_osx.m and SDLMain.m need. Why each flag: BUGFIXES.md, "GCC 14 flags".
+GCC14_HOME="$(gcc14_home "$BUILD_HOST")"
+if [ -n "$GCC14_HOME" ] && { [ "$TARGET" = g3 ] || [ "$TARGET" = g4 ]; }; then
+  CC14BASE="$GCC14_HOME/gcc14-ppc-objc"
+  GCCINCBASE="$CC14BASE/lib/gcc/powerpc-apple-darwin8/14.2.0"
+  SDK="$GCC14_HOME/SDKs/MacOSX10.3.9.sdk"
+  CC="$CC14BASE/bin/powerpc-apple-darwin8-gcc"
+  if [ "$TARGET" = g3 ]; then CPUARCH="-mcpu=750"; else CPUARCH="-mcpu=7400 -maltivec -mabi=altivec"; fi
+  CPUFLAGS="-isysroot $SDK -arch ppc $CPUARCH -mmacosx-version-min=$VMIN -O3 -nostdinc -isystem $GCCINCBASE/include -isystem $GCCINCBASE/../../../../powerpc-apple-darwin8/include -isystem $SDK/usr/include -iframework $SDK/System/Library/Frameworks -include scripts/gcc14-ptrdiff-compat.h -fnext-runtime -Wno-error=incompatible-pointer-types"
+fi
 
 echo "==> [$TARGET] rsync $PROJ_LOCAL/ -> $BUILD_HOST:$PROJ_REMOTE/"
 rsync -az -e "ssh ${SSH_OPTS[*]}" --delete \

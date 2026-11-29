@@ -118,4 +118,14 @@ out="$(BUILD_HOST=pinned BUILD_HOST_PRECLAIMED=1 bash -c '. "$1"; claim_build_ho
 BUILD_HOST=pinned FAKE_BUSY=1 bash -c '. "$1"; claim_build_host t' _ "$T/scripts/common.sh" >/dev/null 2>&1; rc=$?
 [ "$rc" = 1 ] && ok "claim_build_host: a busy pinned host fails" || bad "claim_build_host busy rc=$rc"
 
+# slice_flags: the one table build.sh and build-gamedylibs.sh share.
+out="$(bash -c '. "$1"; slice_flags g4 && echo "$ARCH $SUBTYPE $VMIN $CC"' _ "$T/scripts/common.sh")"
+[ "$out" = "ppc ppc7400 10.3 /usr/bin/gcc-4.0" ] && ok "slice_flags: g4 is ppc7400 at min 10.3" || bad "slice_flags g4: $out"
+out="$(bash -c '. "$1"; slice_flags g3 && echo "$CPUFLAGS"' _ "$T/scripts/common.sh")"
+case "$out" in *"-arch ppc750"*"-O3") ok "slice_flags: g3 flags stamp ppc750" ;; *) bad "slice_flags g3: $out" ;; esac
+out="$(bash -c '. "$1"; slice_flags lion && echo "$ARCH $SUBTYPE $VMIN"' _ "$T/scripts/common.sh")"
+[ "$out" = "x86_64 x86_64 10.6" ] && ok "slice_flags: lion is x86_64 at min 10.6" || bad "slice_flags lion: $out"
+bash -c '. "$1"; slice_flags arm64' _ "$T/scripts/common.sh"; rc=$?
+[ "$rc" = 2 ] && ok "slice_flags: an unknown target returns 2" || bad "slice_flags unknown rc=$rc"
+
 [ "$fails" = 0 ] && echo "PASS" || { echo "$fails failure(s)"; exit 1; }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # build-fat.sh — build the four cross-buildable ioquake3 slices and lipo them
-# into one fat binary. Adapted from ~/quakespasm/scripts.
+# into one fat binary.
 #
 # Built here: ppc750, ppc7400, x86_64, i386. Fused as well, when present:
 # arm64, which no Intel mini can build and which scripts/build-arm64.sh

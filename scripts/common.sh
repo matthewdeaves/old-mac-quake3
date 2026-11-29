@@ -67,3 +67,24 @@ claim_build_host() {
 	fi
 	export BUILD_HOST
 }
+
+# slice_flags <g3|g4|lion|i386>: set ARCH CC SDK VMIN SUBTYPE CPUFLAGS for one
+# slice on the Apple toolchain (gcc-4.0 for PowerPC, clang for Intel). The one
+# table build.sh and build-gamedylibs.sh share; build.sh overrides CC, SDK and
+# CPUFLAGS where the GCC 14 cross-compiler is installed. Returns 2 if unknown.
+# shellcheck disable=SC2034  # the sourcing script reads these
+slice_flags() {
+	case "$1" in
+	g3)   ARCH=ppc; CC=/usr/bin/gcc-4.0; SDK=/Developer/SDKs/MacOSX10.3.9.sdk; VMIN=10.3; SUBTYPE=ppc750
+	      # -arch ppc750 stamps subtype 9 and leaves __ALTIVEC__ undefined: no vector code for the G3.
+	      CPUFLAGS="-isysroot $SDK -arch ppc750 -mcpu=750 -mmacosx-version-min=$VMIN -O3" ;;
+	g4)   ARCH=ppc; CC=/usr/bin/gcc-4.0; SDK=/Developer/SDKs/MacOSX10.3.9.sdk; VMIN=10.3; SUBTYPE=ppc7400
+	      # -isystem: <altivec.h> is a compiler header and -isysroot hides it.
+	      CPUFLAGS="-isysroot $SDK -arch ppc7400 -mcpu=7400 -faltivec -mtune=7450 -mmacosx-version-min=$VMIN -O3 -isystem /usr/lib/gcc/powerpc-apple-darwin10/4.0.1/include" ;;
+	lion) ARCH=x86_64; CC=/usr/bin/clang; SDK=; VMIN=10.6; SUBTYPE=x86_64
+	      CPUFLAGS="-arch x86_64 -mmacosx-version-min=$VMIN -O3 -Qunused-arguments" ;;
+	i386) ARCH=x86; CC=/usr/bin/clang; SDK=; VMIN=10.4; SUBTYPE=i386
+	      CPUFLAGS="-arch i386 -mmacosx-version-min=$VMIN -O3 -Qunused-arguments" ;;
+	*) return 2 ;;
+	esac
+}

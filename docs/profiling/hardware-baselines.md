@@ -222,7 +222,7 @@ Huffman bounds, and patch collision fixes run clean with zero performance cost.
 `GL_RENDERER` = `ATI Radeon 9200 OpenGL Engine` (hardware; the old "the G4 mini
 headless = software GL" caveat is about a *headless* launch, and safebench's
 real-display fullscreen path gets hardware acceleration). `hw.model`
-`PowerMac10,1` maps to `autoexec-mini-g4` correctly.
+`PowerMac10,1` maps to `autoexec-g4-radeon9200` correctly.
 
 **A distinct bottleneck from the 733 MHz G4.** The tell: a *faster* CPU (1.25 GHz
 vs 733 MHz) yet *slower* (27.5 vs 41.1 fps), so GPU-limited. And it is
@@ -267,7 +267,7 @@ start discarded, n=1/side per build-host#116):
 VERDICT: WORSE, ~50% cost - consistent with the fill-rate-bound finding above
 (MSAA multiplies fragment/sample work, and this GPU has no fill headroom to
 absorb it for free the way the 733 MHz G4's aniso did). Still comfortably clears
-the floor (38.4 vs 25), so shipped in `autoexec-mini-g4.cfg` despite the real
+the floor (38.4 vs 25), so shipped in `autoexec-g4-radeon9200.cfg` despite the real
 cost; confirmed again through the actual shipped config (`AUTOCONFIG=1`,
 not the pinned+EXTRA test profile): 38.3 fps, same run.
 
@@ -338,7 +338,7 @@ bench harness config after the OS-floor change (`docs/adr/0002`).
 **Tearing fix.** Horizontal tear lines drifted down every screen, menu and
 in-game. The config set `com_maxfps 0` but never enabled vsync, so
 `r_swapInterval` sat at the engine default 0. Set **`r_swapInterval 1`** in
-`autoexec-mini-intel.cfg`; ~57 fps is below the 60 Hz refresh so it costs no
+`autoexec-x86-gma950.cfg`; ~57 fps is below the 60 Hz refresh so it costs no
 fps. Deployed and user-confirmed.
 
 Untested candidate: `r_smp` on the two cores - historically flaky, gate and test
@@ -347,7 +347,7 @@ carefully.
 ### Dynamic lights, tested and REJECTED (2026-09-25, old-mac-quake3#70)
 
 Ticket's own caveat first: this GPU's driver paces swaps to ~60 Hz regardless
-of `r_swapInterval` (see the vsync-on note above and `autoexec-mini-intel.cfg`),
+of `r_swapInterval` (see the vsync-on note above and `autoexec-x86-gma950.cfg`),
 so even the vsync-off pinned bench profile reads mildly quantised
 (~17.5 ms/frame, not a clean 16.7/33.3 ms multiple). Isolated config-only A/B
 anyway, `bench-evidence`/`bench-compare`, native 1920x1080, pinned profile
@@ -382,7 +382,7 @@ profile (3 rounds/side, cold start discarded):
 VERDICT: WORSE, diff -0.70 fps (~1.3%), just outside the 0.495 fps noise band
 - a small but real cost on this fill-bound GPU, unlike G4/G5 where aniso read
 as free. Shipped anyway: the magnitude is negligible against this class' 15-17
-fps real margin. `autoexec-mini-intel.cfg` now ships aniso 16 (matching
+fps real margin. `autoexec-x86-gma950.cfg` now ships aniso 16 (matching
 G4/G5). Confirmed through the real shipped profile (`AUTOCONFIG=1`, vsync-on,
 aniso 16 + dlight 0): **40.6 fps**, inside the previously-documented 40.6-42.5
 fps vsync-quantised range, comfortably above the 25 fps floor.
@@ -401,7 +401,7 @@ Lion done for this pass. G5 remains gated on #69's post-timedemo hang.
 | G5 iMac | 1440x900 | **59.5** | none, maxed config |
 
 Still unconfirmed at native resolution on hardware: **the AGP G4** (set up,
-deployed, `autoexec-sawtooth.cfg` at 1024x768 with effects) and **the 2019 iMac**.
+deployed, `autoexec-g4-gf2mx.cfg` at 1024x768 with effects) and **the 2019 iMac**.
 Both were powered off during that round. The G3 line above has since been
 superseded; see the next section. Leaving the table as measured on the day.
 
@@ -474,7 +474,7 @@ the user's own file wins). The deployed one pins `r_primitives 3`. Any test of
 the bundle layer has to move it aside first or it measures the wrong thing.
 
 Verified on hardware both directions on the G3 10.3.9, demo `four`, 800x600.
-With a test `autoexec-yosemite-darwin7.cfg` setting `r_primitives 1` the engine
+With a test `autoexec-g3-rage128-darwin7.cfg` setting `r_primitives 1` the engine
 reported `rendering primitives: multiple glArrayElement`; with it absent,
 `multiple glColor4ubv + glTexCoord2fv + glVertex3fv`. Nothing else sets that
 cvar to 1, so the layer applied, and it is a clean no-op when the file is gone.

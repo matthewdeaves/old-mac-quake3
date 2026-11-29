@@ -115,7 +115,7 @@ must not be republished:
   Silicon Macs ship many different panels, so a hardcoded resolution would be
   letterboxed or scaled on most of them. Verified live: it selected 1710x1107.
 - Everything arm64 is built on the orchestration Mac. That is now true of two
-  scripts, `build-arm64.sh` and `build-gamedylibs-arm64.sh`.
+  scripts, `build-arm64.sh` and `build-gamedylibs.sh arm64`.
 - Signing happens **before** the fuse, never after. `build-fat.sh` lipos on a
   Lion mini, which cannot codesign arm64, and an unsigned arm64 Mach-O is
   SIGKILLed on load with no diagnostic. `lipo` preserves each member's bytes,

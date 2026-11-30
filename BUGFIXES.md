@@ -4,6 +4,9 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/BUGFIXES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
+## 2026-11-30 SIGTERM/SIGINT/SIGHUP tore the engine down inside the signal handler and hard-hung a G5
+A test script sent a fullscreen v0.6.21 a TERM, then 3 s later a HUP, then another TERM; the G5 Dual (Radeon 9600, Leopard) locked up and needed a power cycle. `Sys_SigHandler` ran CL_Shutdown/SV_Shutdown/Sys_Exit (renderer, SDL video, display release) inside the handler, interrupting the main thread mid-GL; the first teardown stalled, the HUP hit the DOUBLE SIGNAL FAULT branch and ran SDL_Quit again on top of it. Fixed forward: TERM, INT and HUP now only set a `volatile sig_atomic_t` (`code/sys/sys_quitreq.h`), and the main loop in `sys_main.c` runs `Com_Quit_f` between frames (the console `quit` path); repeats do nothing. Crash signals keep `Sys_SigHandler` and its `com_quitting` guard. Test: `tests/test-deferred-quit.sh`. Needs a real-hardware check and a new release.
+
 ## 2026-11-30 build-fat.sh file(1) summary guarded
 The `file` line after the fat fuse aborted under `set -euo pipefail` where file(1) is absent; it is informational and now runs only when `command -v file` finds it (the slice check is macho-archs.sh).
 

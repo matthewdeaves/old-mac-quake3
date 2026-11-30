@@ -4,6 +4,9 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/MISTAKES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
+## 2026-11-30 The 7a52a379 `_exit` guard was a partial fix for signal-time teardown
+It added `if( com_quitting ) _exit( 1 )` to `Sys_SigHandler` after a G3 crash, but covered only a quit begun by `Com_Quit_f`, left TERM/INT/HUP tearing down inside the handler, and `_exit` with a fullscreen GL context held is the KILL-like exit `docs/adr/0009` warns wedges these drivers. The real fix is to never tear down in a signal handler (see BUGFIXES.md, same date).
+
 ## 2026-11-30 release A/B in the tools container: evidence vanished, and a killed container left a bench half done
 `bench-evidence.sh` writes its bundle under `$HOME/oldmac/evidence/quake3/` inside the throwaway tools container; without that directory mounted from the host the bundle was gone before `verdict.txt` was written (every run rc=1, no fps). Mount a host directory at that path. Separately, the container running a four-pair A/B on a Lion mini was killed (exit 137, cause not found) between a deploy and a bench: the last candidate round was lost and reruns there failed while another session's build loaded the host, so that host has 4 baseline and 3 candidate rounds. Run a long interleave as one claim, and match containers by their command line, never by image, when stopping one.
 

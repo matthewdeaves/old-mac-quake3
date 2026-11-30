@@ -12,7 +12,7 @@ never-redistributed staging copy of `baseq3`, the same way every vintage bench
 Mac already does via `scripts/distribute-data.sh`.
 
 Issue #38 (`from:infra`, raised by `old-mac-build-host`) reports the user's
-2026-08-28 directive: the fleet's arm64 workstation (`Hayleys-MacBook-Air`,
+2026-08-28 directive: the fleet's arm64 workstation (`arm64-laptop`,
 the only Apple Silicon Mac available) is now a full bench-lock host for real
 launch QA, claimable via `pick-bench-host.sh --run workstation ...` like any
 other fleet machine, local-exec rather than ssh

@@ -81,7 +81,7 @@ Every `r_primitives 3` fps figure above (33.35/33.3 rows, the 2x2 table) is
 still accurate as an fps measurement, but shipping 3 was wrong regardless: it
 renders world surfaces as flat lit gradients with no diffuse texture on this
 Rage 128 (entities unaffected), confirmed by matched-frame screenshot A/B -
-`docs/screenshots/q3-yosemite-issue26-before.jpg` / `-after.jpg`. `r_primitives
+`docs/screenshots/q3-g3-bw-panther-issue26-before.jpg` / `-after.jpg`. `r_primitives
 1` and `2` both render correctly. Root cause is presumably in
 `R_ArrayElementDiscrete` (`tr_shade.c`, the `qglMultiTexCoord2fARB` immediate-
 mode path that only `r_primitives 3` exercises) meeting a Rage 128 driver

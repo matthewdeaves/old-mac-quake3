@@ -26,11 +26,11 @@ Rosetta).
 
 | G3 · Panther · Rage 128 | G4 · Tiger · Radeon 9000 |
 |:---:|:---:|
-| ![Quake III on a G3](docs/images/screenshot-g3-yosemite.png) | ![Quake III on a G4](docs/images/screenshot-g4-quicksilver.png) |
+| ![Quake III on a G3](docs/images/screenshot-g3-bw-panther.png) | ![Quake III on a G4](docs/images/screenshot-g4-tower.png) |
 
 | G5 · Leopard · Radeon 9600 | Intel mini · Lion · GMA 950 |
 |:---:|:---:|
-| ![Quake III on a G5](docs/screenshots/q3-imac-g5-03.jpg) | ![Quake III on an Intel Mac mini](docs/screenshots/q3-mini-intel-04.jpg) |
+| ![Quake III on a G5](docs/screenshots/q3-g5-imac-03.jpg) | ![Quake III on an Intel Mac mini](docs/screenshots/q3-intel-mini-lion-04.jpg) |
 
 </div>
 

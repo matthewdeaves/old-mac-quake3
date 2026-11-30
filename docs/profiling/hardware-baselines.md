@@ -202,20 +202,20 @@ CPU-bound renderer problem whose only real lever (VBO) is already rejected.
 at 1260 in every raw log both sides, so nothing was dropped; per-frame avg
 13.3 -> 12.9 ms. Suspected mechanism is the 91194bfc/ac621642 snapshot
 staleness fix in the demo-playback path but this is INFERRED, not isolated;
-the G3 is unchanged at 26.1. Screenshots q3-mini-g4-00..05 captured
+the G3 is unchanged at 26.1. Screenshots q3-g4-mini-tiger-00..05 captured
 the same day render correctly and are the image baseline.
 
 **2026-08-25, verification of #17 increment 7 (`33e83a11`, float-precision cluster):**
 the G4 mini runs 2 and 3: 77.7 / 77.7 fps (median 77.7) at 1024x768 demo four,
 holding the increment-5 band exactly; the G3 26.0 fps (baseline 26.1,
-noise). Screenshots q3-mini-g4-00..05 match the baseline image set. Int64
+noise). Screenshots q3-g4-mini-tiger-00..05 match the baseline image set. Int64
 casts and double-precision time math in the wave/turbulent paths incur zero
 measurable cost on PowerPC hardware.
 
 **2026-08-25, verification of #17 increment 8 (`cc0b3e68`, msg/huffman/patch/info cluster):**
 the G4 mini runs 2 and 3: 78.0 / 78.6 fps (median 78.3) at 1024x768 demo four;
 the G3 runs 1 and 2: 25.8 / 26.2 fps (median 26.0, baseline 26.1).
-Screenshots q3-mini-g4-00..05 match baseline. Net message bounds checks,
+Screenshots q3-g4-mini-tiger-00..05 match baseline. Net message bounds checks,
 Huffman bounds, and patch collision fixes run clean with zero performance cost.
 
 **Bench-confirmed on hardware 2026-07-05: 27.5 fps @native 1680x1050, real GPU.**

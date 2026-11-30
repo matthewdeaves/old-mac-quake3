@@ -581,7 +581,7 @@ void Sys_SigHandler( int signal )
 	//   9 libSystem.B      _sigtramp               <- signal landed here
 	//  12 CoreGraphics     _CGSSetDisplayOption
 	//
-	// Measured on yosemite (G3, 10.3.9) 2026-08-21: 12 such crashes in one
+	// Measured on g3-bw-panther (G3, 10.3.9) 2026-08-21: 12 such crashes in one
 	// bench round. The harness is fixed to wait for the self-quit, but an
 	// engine should not be crashable by a well-formed TERM at an awkward
 	// moment, so exit immediately instead of unwinding a second time. No

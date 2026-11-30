@@ -15,7 +15,7 @@ was pinned to the last SDL 1.2 commit `4432a80a`. `docs/adr/0001`
 **Caveat, added 2026-08-20:** that "SDL2 never supported 10.3/10.4" claim was
 **reasoned, not tested**, and is the only unmeasured load-bearing claim in the
 project. Two of its supporting facts are now known to be weak (the
-`make-macosx.sh` quote is from *this* 2013 tree, and imac-g5 *does* run 10.5).
+`make-macosx.sh` quote is from *this* 2013 tree, and g5-imac *does* run 10.5).
 Read `docs/adr/0001` before repeating it.
 
 **Measured 2026-08-21, and the claim as written is wrong.** `panther-sdl2`
@@ -50,17 +50,17 @@ not work.
 
 ## (Was an open risk) Q3A on the 449 MHz G3 may be below playable
 
-Quake III is much heavier than Quake 1, and yosemite (G3 449 MHz, Rage 128
+Quake III is much heavier than Quake 1, and g3-bw-panther (G3 449 MHz, Rage 128
 16 MB) is at the 1999 minimum-spec edge. The >= 20 fps G3 floor was
 **aspirational**; the plan was to gate G3 out rather than drag the whole matrix
 down if it could not clear the floor even at `r_picmip 3`.
 
 **Disproven as a blocker, 2026-05-26.** A *windowed* `four` timedemo at 640x480
 with default settings: **20.5 fps on the G3** (and that run was contended by
-iMovie), **60.8 fps on quicksilver** (G4, Radeon 9000), **~288 fps on Lion**
+iMovie), **60.8 fps on g4-tower** (G4, Radeon 9000), **~288 fps on Lion**
 (GMA 950). The v0 baseline then measured the G3 at **27 fps @1024x768 and
-45 fps @640x480** with default settings and no tuning; quicksilver sat flat at
-~60 (vsync-capped, hiding real headroom) and mini-intel at 105/238 fps.
+45 fps @640x480** with default settings and no tuning; g4-tower sat flat at
+~60 (vsync-capped, hiding real headroom) and intel-mini-lion at 105/238 fps.
 
 **Lesson:** the floor was reachable, but only bench evidence said so. Don't
 commit visual work to a slice on an assumption about it in either direction.
@@ -86,8 +86,8 @@ prebuilt macOS library to run on Panther.
 ## Driving the bench Macs fullscreen over ssh wedges the old GPUs
 
 **The smell:** "just `+set r_customwidth 1280 +set r_fullscreen 1`, run the
-timedemo, `killall` it, repeat across the fleet." Three machines (mini-g4,
-quicksilver, mini-intel) black-screened and a G5 threw a CrashReporter dialog
+timedemo, `killall` it, repeat across the fleet." Three machines (g4-mini-tiger,
+g4-tower, intel-mini-lion) black-screened and a G5 threw a CrashReporter dialog
 during one parallel quality sweep; each needed a manual reset.
 
 Five stacked hazards - non-native mode switch, KILL during a mode set, a grabbed
@@ -112,7 +112,7 @@ LCD-panel widescreen machines and their drivers.
 ## Benching over ssh: backgrounding kills the app, and KILL wedges the GPU - 2026-07-05
 
 Three stacked mistakes chased through a "safebench never returns fps" bug,
-wedging quicksilver and mini-intel (both needed reboots) before the right shape
+wedging g4-tower and intel-mini-lion (both needed reboots) before the right shape
 appeared: backgrounding an ssh-launched app kills it; KILLing a fullscreen
 engine wedges the GPU driver; a stale `ioq3.pid` pops a modal dialog that blocks
 a headless launch forever. Mechanisms and fixes: `docs/adr/0009`.
@@ -318,13 +318,13 @@ different question than the one being asked, and the answer looked like success.
 
 **The smell:** "the compiler accepts `-mmacosx-version-min=10.6`, the linker
 stamps `LC_VERSION_MIN_MACOSX version 10.6` on the output, so it targets
-10.6." Issue #39 asked whether `imac-2019` (Sequoia 15.7.9, its own clang 17)
+10.6." Issue #39 asked whether `intel-imac-2019` (Sequoia 15.7.9, its own clang 17)
 could cross-... actually not even cross-compile, just *natively* build our
 `lion` (x86_64) slice faster than the Lion minis we currently use.
 
 It built clean. Correct `x86_64` subtype, correct `-mmacosx-version-min=10.6`,
 correct `LC_VERSION_MIN_MACOSX` load command on `otool -l`. Copied to
-**mini-intel2, real Lion 10.7.5 hardware**, run directly against real game
+**intel-mini-lion-2, real Lion 10.7.5 hardware**, run directly against real game
 data: `Segmentation fault: 11`, immediately, before a single byte reached
 `qconsole.log` or stdout. No dyld error text either - consistent with the
 crash happening inside dyld's own loading/binding, before our code ever runs.
@@ -358,7 +358,7 @@ succeeding on a newer machine proves nothing about a launch on an older one.
 ## A timeout is not a crash, and the harness says "crash" (2026-08-23)
 
 `smoke-dmg.sh` reported "no fps line; the production launch did not render a
-demo (crash or hang)" for mini-intel. The machine was healthy. Measured:
+demo (crash or hang)" for intel-mini-lion. The machine was healthy. Measured:
 
     vsync OFF, 640x480   1260 frames  17.3 seconds  72.8 fps
     vsync ON,  640x480   1260 frames 170.7 seconds   7.4 fps
@@ -381,7 +381,7 @@ or hang" into "170.7 seconds", and that number names the fault.
 Two corollaries this cost real time to learn:
 
 Raising the timeout is not the fix and can hide the fault. A 180 second bump was
-tried here before the cause was known; it did not help mini-sl at all, because
+tried here before the cause was known; it did not help intel-mini-snowleopard at all, because
 that machine renders in software and never finishes at any allowance.
 
 An engine TERMed mid-demo does not necessarily die. On the machines above it
@@ -390,14 +390,14 @@ lock. See the entry on released locks.
 
 ---
 
-## imac-g5 went unresponsive after a clean timedemo at native resolution (2026-09-25)
+## g5-imac went unresponsive after a clean timedemo at native resolution (2026-09-25)
 
-**What happened.** `bench-evidence.sh imac-g5 baseline-r1` at `BENCH_RES=1440x900`
-(imac-g5's confirmed native resolution, `docs/PROFILING.md`, no mode switch
+**What happened.** `bench-evidence.sh g5-imac baseline-r1` at `BENCH_RES=1440x900`
+(g5-imac's confirmed native resolution, `docs/PROFILING.md`, no mode switch
 involved) ran a real timedemo to completion -- 1260 frames, 34.2 seconds, 36.8
 fps printed by `CL_DemoCompleted()` -- and then the host went unresponsive.
 `safebench.sh`'s own backstop caught it: `qsreboot.sh` rebooted the machine and
-it came back up, confirmed independently by a fresh `ssh imac-g5 uptime` after
+it came back up, confirmed independently by a fresh `ssh g5-imac uptime` after
 the bundle finished. No manual intervention, no KILL, nothing outside the
 documented recovery path. `docs/adr/0009` covers the known G5/R300 hang on a
 **non-native** fullscreen mode switch; this was not that -- the resolution was
@@ -406,7 +406,7 @@ already finished and printed its result, not during a mode switch.
 
 **Correction, same day.** The "36.8 vs 59.5 fps" framing above was wrong --
 checked before comparing against the right number. `docs/PROFILING.md`'s 59.5
-fps (2026-07-05) predates 2x FSAA being shipped to imac-g5;
+fps (2026-07-05) predates 2x FSAA being shipped to g5-imac;
 `autoexec-g5-970fx.cfg`'s own header already documents "60.0 -> 34.5 fps [at 2x
 FSAA]" from that same round of work. Today's qconsole.log confirms
 `r_ext_multisample 2` plus aniso bumped 8 -> 16 since. 36.8-37.0 fps is in
@@ -449,8 +449,8 @@ not from the calling repo.** Once exec'd from the pin's cache
 (`pick-bench-host.sh:629`) and used to tell two sessions apart for
 `--release-all` (`pick-bench-host.sh:730`). **Confirmed live** 2026-09-25,
 14:10: `pick-bench-host.sh --status` (this repo's own un-migrated copy,
-read-only) showed `yosemite-tiger`'s owner as
-`matt@Hayleys-Air:retro-shared claim=... quake2 bench-evidence ...` -- that
+read-only) showed `g3-bw-tiger`'s owner as
+`matt@arm64-laptop:retro-shared claim=... quake2 bench-evidence ...` -- that
 claim belongs to old-mac-quake2's session, which had already migrated. An
 hour earlier the same host's claim correctly read `...:old-mac-quake2`. The
 label text after `claim=` still names the port (a separate, caller-supplied
@@ -495,8 +495,8 @@ the rest once buildhost fixes Gap 1.
 ## #71 follow-up: Gap 1 fixed (build-host#119/6b42c47, shared-v2), Gap 2 still open, plus a Jenkins caller found
 
 Pin bumped to `shared-v2` tonight (2026-09-25), verified empirically: a real
-claim through `scripts/shared.sh pick-bench-host.sh --run mini-sl ...` now
-shows `OWNER` as `matt@Hayleys-Air:old-mac-quake3`, not `retro-shared`. Good
+claim through `scripts/shared.sh pick-bench-host.sh --run intel-mini-snowleopard ...` now
+shows `OWNER` as `matt@arm64-laptop:old-mac-quake3`, not `retro-shared`. Good
 to build on, but two more things came up before completing the rest of the
 eight-script migration, so it stayed at just `bench-compare.sh` again
 tonight:

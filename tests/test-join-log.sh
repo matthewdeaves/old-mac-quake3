@@ -52,7 +52,7 @@ out="$(classify_join_log "$tmp/dropped.log" "132.145.70.106:27960")" && exit 1
 # CL_InitCGame -- a stale autoexec/cl_reconnectArgs firing instead of our
 # +connect, not a real pass.
 cat > "$tmp/wrongaddr.log" <<'EOF'
-10.0.0.5 resolved to 10.0.0.5:27960
+192.0.2.5 resolved to 192.0.2.5:27960
 EOF
 out="$(classify_join_log "$tmp/wrongaddr.log" "132.145.70.106:27960")" && exit 1
 [[ "$out" == FAIL:* ]]

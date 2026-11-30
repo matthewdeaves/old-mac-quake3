@@ -4,16 +4,16 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/MISTAKES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
-## 2026-09-25 imac-g5 went unresponsive after a clean timedemo at native resolution (2026-09-25)
-**What happened.** `bench-evidence.sh imac-g5 baseline-r1` at `BENCH_RES=1440x900` (imac-g5's confirmed native resolution, `docs/PROFILING.md`, no mode switch involved) ran a real timedemo to completion -- 1260 frames, 34.2 seconds, 36.8 fps printed by `CL_DemoCompleted()` -- and then the host went unresponsive.
+## 2026-09-25 g5-imac went unresponsive after a clean timedemo at native resolution (2026-09-25)
+**What happened.** `bench-evidence.sh g5-imac baseline-r1` at `BENCH_RES=1440x900` (g5-imac's confirmed native resolution, `docs/PROFILING.md`, no mode switch involved) ran a real timedemo to completion -- 1260 frames, 34.2 seconds, 36.8 fps printed by `CL_DemoCompleted()` -- and then the host went unresponsive.
 Full cause, fix and evidence: `docs/archive/MISTAKES.md`, search the distinctive heading text.
 
 ## #71 follow-up: Gap 1 fixed (build-host#119/6b42c47, shared-v2), Gap 2 still open, plus a Jenkins caller found
-Pin bumped to `shared-v2` tonight (2026-09-25), verified empirically: a real claim through `scripts/shared.sh pick-bench-host.sh --run mini-sl ...` now shows `OWNER` as `matt@Hayleys-Air:old-mac-quake3`, not `retro-shared`.
+Pin bumped to `shared-v2` tonight (2026-09-25), verified empirically: a real claim through `scripts/shared.sh pick-bench-host.sh --run intel-mini-snowleopard ...` now shows `OWNER` as `matt@arm64-laptop:old-mac-quake3`, not `retro-shared`.
 Full cause, fix and evidence: `docs/archive/MISTAKES.md`, search the distinctive heading text.
 
 ## 2026-08-28 A correct `-mmacosx-version-min` stamp does not mean the binary runs there (2026-08-28)
-**The smell:** "the compiler accepts `-mmacosx-version-min=10.6`, the linker stamps `LC_VERSION_MIN_MACOSX version 10.6` on the output, so it targets 10.6." Issue #39 asked whether `imac-2019` (Sequoia 15.7.9, its own clang 17) could cross-...
+**The smell:** "the compiler accepts `-mmacosx-version-min=10.6`, the linker stamps `LC_VERSION_MIN_MACOSX version 10.6` on the output, so it targets 10.6." Issue #39 asked whether `intel-imac-2019` (Sequoia 15.7.9, its own clang 17) could cross-...
 Full cause, fix and evidence: `docs/archive/MISTAKES.md`, search the distinctive heading text.
 
 ## 2026-08-23 A one-liner that reports on six machines is itself a thing that has to be right (2026-08-23)
@@ -21,7 +21,7 @@ Verifying that a stale config had been removed from six bench machines, the chec
 Full cause, fix and evidence: `docs/archive/MISTAKES.md`, search the distinctive heading text.
 
 ## 2026-08-23 A timeout is not a crash, and the harness says "crash" (2026-08-23)
-`smoke-dmg.sh` reported "no fps line; the production launch did not render a demo (crash or hang)" for mini-intel.
+`smoke-dmg.sh` reported "no fps line; the production launch did not render a demo (crash or hang)" for intel-mini-lion.
 Full cause, fix and evidence: `docs/archive/MISTAKES.md`, search the distinctive heading text.
 
 ## 2026-08-22 The Makefile has two ARCH ladders that look alike, and only the second one is ours - 2026-08-22

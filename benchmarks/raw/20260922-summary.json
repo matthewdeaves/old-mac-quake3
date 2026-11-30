@@ -36,9 +36,9 @@
     ]
   },
   {
-    "group": "mini-g4-constant-color",
+    "group": "g4-mini-tiger-constant-color",
     "leg": "a",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "0dbbc761",
     "runs": [
@@ -48,15 +48,15 @@
     ],
     "median_2_3": 71.6,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-constant-color/a-1.txt",
-      "benchmarks/raw/20260922-mini-g4-constant-color/a-2.txt",
-      "benchmarks/raw/20260922-mini-g4-constant-color/a-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-constant-color/a-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-constant-color/a-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-constant-color/a-3.txt"
     ]
   },
   {
-    "group": "mini-g4-constant-color",
+    "group": "g4-mini-tiger-constant-color",
     "leg": "b",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "0dbbc761",
     "runs": [
@@ -66,15 +66,15 @@
     ],
     "median_2_3": 73.0,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-constant-color/b-1.txt",
-      "benchmarks/raw/20260922-mini-g4-constant-color/b-2.txt",
-      "benchmarks/raw/20260922-mini-g4-constant-color/b-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-constant-color/b-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-constant-color/b-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-constant-color/b-3.txt"
     ]
   },
   {
-    "group": "mini-g4-direct-texcoords",
+    "group": "g4-mini-tiger-direct-texcoords",
     "leg": "a",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "e478d815",
     "runs": [
@@ -84,15 +84,15 @@
     ],
     "median_2_3": 76.8,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-direct-texcoords/a-1.txt",
-      "benchmarks/raw/20260922-mini-g4-direct-texcoords/a-2.txt",
-      "benchmarks/raw/20260922-mini-g4-direct-texcoords/a-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-direct-texcoords/a-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-direct-texcoords/a-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-direct-texcoords/a-3.txt"
     ]
   },
   {
-    "group": "mini-g4-direct-texcoords",
+    "group": "g4-mini-tiger-direct-texcoords",
     "leg": "b",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "e478d815",
     "runs": [
@@ -102,9 +102,9 @@
     ],
     "median_2_3": 76.9,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-direct-texcoords/b-1.txt",
-      "benchmarks/raw/20260922-mini-g4-direct-texcoords/b-2.txt",
-      "benchmarks/raw/20260922-mini-g4-direct-texcoords/b-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-direct-texcoords/b-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-direct-texcoords/b-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-direct-texcoords/b-3.txt"
     ]
   },
   {
@@ -324,9 +324,9 @@
     ]
   },
   {
-    "group": "mini-g4-trilinear",
+    "group": "g4-mini-tiger-trilinear",
     "leg": "a",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -336,15 +336,15 @@
     ],
     "median_2_3": 74.15,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-trilinear/a-1.txt",
-      "benchmarks/raw/20260922-mini-g4-trilinear/a-2.txt",
-      "benchmarks/raw/20260922-mini-g4-trilinear/a-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-trilinear/a-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-trilinear/a-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-trilinear/a-3.txt"
     ]
   },
   {
-    "group": "mini-g4-trilinear",
+    "group": "g4-mini-tiger-trilinear",
     "leg": "b",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -354,15 +354,15 @@
     ],
     "median_2_3": 74.85,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-trilinear/b-1.txt",
-      "benchmarks/raw/20260922-mini-g4-trilinear/b-2.txt",
-      "benchmarks/raw/20260922-mini-g4-trilinear/b-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-trilinear/b-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-trilinear/b-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-trilinear/b-3.txt"
     ]
   },
   {
-    "group": "mini-g4-flare-sync",
+    "group": "g4-mini-tiger-flare-sync",
     "leg": "a",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "67761e63",
     "runs": [
@@ -372,15 +372,15 @@
     ],
     "median_2_3": 75.35,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-flare-sync/a-1.txt",
-      "benchmarks/raw/20260922-mini-g4-flare-sync/a-2.txt",
-      "benchmarks/raw/20260922-mini-g4-flare-sync/a-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-flare-sync/a-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-flare-sync/a-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-flare-sync/a-3.txt"
     ]
   },
   {
-    "group": "mini-g4-flare-sync",
+    "group": "g4-mini-tiger-flare-sync",
     "leg": "b",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "67761e63",
     "runs": [
@@ -390,9 +390,9 @@
     ],
     "median_2_3": 74.7,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-flare-sync/b-1.txt",
-      "benchmarks/raw/20260922-mini-g4-flare-sync/b-2.txt",
-      "benchmarks/raw/20260922-mini-g4-flare-sync/b-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-flare-sync/b-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-flare-sync/b-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-flare-sync/b-3.txt"
     ]
   },
   {
@@ -432,9 +432,9 @@
     ]
   },
   {
-    "group": "mini-sl-quality",
+    "group": "intel-mini-snowleopard-quality",
     "leg": "a",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -444,15 +444,15 @@
     ],
     "median_2_3": 121.3,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-quality/a-1.txt",
-      "benchmarks/raw/20260922-mini-sl-quality/a-2.txt",
-      "benchmarks/raw/20260922-mini-sl-quality/a-3.txt"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality/a-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality/a-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality/a-3.txt"
     ]
   },
   {
-    "group": "mini-sl-quality",
+    "group": "intel-mini-snowleopard-quality",
     "leg": "b",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -462,15 +462,15 @@
     ],
     "median_2_3": 20.25,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-quality/b-1.txt",
-      "benchmarks/raw/20260922-mini-sl-quality/b-2.txt",
-      "benchmarks/raw/20260922-mini-sl-quality/b-3-qconsole.log"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality/b-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality/b-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality/b-3-qconsole.log"
     ]
   },
   {
-    "group": "mini-sl-quality-interval8",
+    "group": "intel-mini-snowleopard-quality-interval8",
     "leg": "a",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -480,15 +480,15 @@
     ],
     "median_2_3": 119.2,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-quality-interval8/a-1.txt",
-      "benchmarks/raw/20260922-mini-sl-quality-interval8/a-2.txt",
-      "benchmarks/raw/20260922-mini-sl-quality-interval8/a-3.txt"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality-interval8/a-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality-interval8/a-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality-interval8/a-3.txt"
     ]
   },
   {
-    "group": "mini-sl-quality-interval8",
+    "group": "intel-mini-snowleopard-quality-interval8",
     "leg": "b",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -498,9 +498,9 @@
     ],
     "median_2_3": 50.3,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-quality-interval8/b-1.txt",
-      "benchmarks/raw/20260922-mini-sl-quality-interval8/b-2.txt",
-      "benchmarks/raw/20260922-mini-sl-quality-interval8/b-3.txt"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality-interval8/b-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality-interval8/b-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-quality-interval8/b-3.txt"
     ]
   },
   {
@@ -540,9 +540,9 @@
     ]
   },
   {
-    "group": "mini-g4-weapon-effects",
+    "group": "g4-mini-tiger-weapon-effects",
     "leg": "a",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "67761e63",
     "runs": [
@@ -552,15 +552,15 @@
     ],
     "median_2_3": 77.85,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-weapon-effects/a-1.txt",
-      "benchmarks/raw/20260922-mini-g4-weapon-effects/a-2.txt",
-      "benchmarks/raw/20260922-mini-g4-weapon-effects/a-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-weapon-effects/a-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-weapon-effects/a-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-weapon-effects/a-3.txt"
     ]
   },
   {
-    "group": "mini-g4-weapon-effects",
+    "group": "g4-mini-tiger-weapon-effects",
     "leg": "b",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "67761e63",
     "runs": [
@@ -570,15 +570,15 @@
     ],
     "median_2_3": 77.25,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-weapon-effects/b-1.txt",
-      "benchmarks/raw/20260922-mini-g4-weapon-effects/b-2.txt",
-      "benchmarks/raw/20260922-mini-g4-weapon-effects/b-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-weapon-effects/b-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-weapon-effects/b-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-weapon-effects/b-3.txt"
     ]
   },
   {
-    "group": "mini-sl-weapon-effects",
+    "group": "intel-mini-snowleopard-weapon-effects",
     "leg": "a",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -588,15 +588,15 @@
     ],
     "median_2_3": 118.45,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-weapon-effects/a-1.txt",
-      "benchmarks/raw/20260922-mini-sl-weapon-effects/a-2.txt",
-      "benchmarks/raw/20260922-mini-sl-weapon-effects/a-3.txt"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-weapon-effects/a-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-weapon-effects/a-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-weapon-effects/a-3.txt"
     ]
   },
   {
-    "group": "mini-sl-weapon-effects",
+    "group": "intel-mini-snowleopard-weapon-effects",
     "leg": "b",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -606,9 +606,9 @@
     ],
     "median_2_3": 122.8,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-weapon-effects/b-1.txt",
-      "benchmarks/raw/20260922-mini-sl-weapon-effects/b-2.txt",
-      "benchmarks/raw/20260922-mini-sl-weapon-effects/b-3.txt"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-weapon-effects/b-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-weapon-effects/b-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-weapon-effects/b-3.txt"
     ]
   },
   {
@@ -648,9 +648,9 @@
     ]
   },
   {
-    "group": "mini-g4-geometry",
+    "group": "g4-mini-tiger-geometry",
     "leg": "a",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "67761e63",
     "runs": [
@@ -660,15 +660,15 @@
     ],
     "median_2_3": 77.15,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-geometry/a-1.txt",
-      "benchmarks/raw/20260922-mini-g4-geometry/a-2.txt",
-      "benchmarks/raw/20260922-mini-g4-geometry/a-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-geometry/a-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-geometry/a-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-geometry/a-3.txt"
     ]
   },
   {
-    "group": "mini-g4-geometry",
+    "group": "g4-mini-tiger-geometry",
     "leg": "b",
-    "machine": "mini-g4",
+    "machine": "g4-mini-tiger",
     "resolution": "1024x768",
     "engine_source": "67761e63",
     "runs": [
@@ -678,15 +678,15 @@
     ],
     "median_2_3": 76.9,
     "evidence": [
-      "benchmarks/raw/20260922-mini-g4-geometry/b-1.txt",
-      "benchmarks/raw/20260922-mini-g4-geometry/b-2.txt",
-      "benchmarks/raw/20260922-mini-g4-geometry/b-3.txt"
+      "benchmarks/raw/20260922-g4-mini-tiger-geometry/b-1.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-geometry/b-2.txt",
+      "benchmarks/raw/20260922-g4-mini-tiger-geometry/b-3.txt"
     ]
   },
   {
-    "group": "mini-sl-geometry",
+    "group": "intel-mini-snowleopard-geometry",
     "leg": "a",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -696,15 +696,15 @@
     ],
     "median_2_3": 120.45,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-geometry/a-1.txt",
-      "benchmarks/raw/20260922-mini-sl-geometry/a-2.txt",
-      "benchmarks/raw/20260922-mini-sl-geometry/a-3.txt"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-geometry/a-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-geometry/a-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-geometry/a-3.txt"
     ]
   },
   {
-    "group": "mini-sl-geometry",
+    "group": "intel-mini-snowleopard-geometry",
     "leg": "b",
-    "machine": "mini-sl",
+    "machine": "intel-mini-snowleopard",
     "resolution": "1920x1080",
     "engine_source": "installed-cdb91a65",
     "runs": [
@@ -714,9 +714,9 @@
     ],
     "median_2_3": 120.4,
     "evidence": [
-      "benchmarks/raw/20260922-mini-sl-geometry/b-1.txt",
-      "benchmarks/raw/20260922-mini-sl-geometry/b-2.txt",
-      "benchmarks/raw/20260922-mini-sl-geometry/b-3.txt"
+      "benchmarks/raw/20260922-intel-mini-snowleopard-geometry/b-1.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-geometry/b-2.txt",
+      "benchmarks/raw/20260922-intel-mini-snowleopard-geometry/b-3.txt"
     ]
   },
   {
@@ -756,9 +756,9 @@
     ]
   },
   {
-    "group": "imac-g5-quality-effects-mux",
+    "group": "g5-imac-quality-effects-mux",
     "leg": "a",
-    "machine": "imac-g5",
+    "machine": "g5-imac",
     "resolution": "1440x900",
     "engine_source": "67761e63",
     "runs": [
@@ -768,15 +768,15 @@
     ],
     "median_2_3": 38.25,
     "evidence": [
-      "benchmarks/raw/20260922-imac-g5-quality-effects-mux/a-1.txt",
-      "benchmarks/raw/20260922-imac-g5-quality-effects-mux/a-2.txt",
-      "benchmarks/raw/20260922-imac-g5-quality-effects-mux/a-3.txt"
+      "benchmarks/raw/20260922-g5-imac-quality-effects-mux/a-1.txt",
+      "benchmarks/raw/20260922-g5-imac-quality-effects-mux/a-2.txt",
+      "benchmarks/raw/20260922-g5-imac-quality-effects-mux/a-3.txt"
     ]
   },
   {
-    "group": "imac-g5-quality-effects-mux",
+    "group": "g5-imac-quality-effects-mux",
     "leg": "b",
-    "machine": "imac-g5",
+    "machine": "g5-imac",
     "resolution": "1440x900",
     "engine_source": "67761e63",
     "runs": [
@@ -786,9 +786,9 @@
     ],
     "median_2_3": 36.95,
     "evidence": [
-      "benchmarks/raw/20260922-imac-g5-quality-effects-mux/b-1.txt",
-      "benchmarks/raw/20260922-imac-g5-quality-effects-mux/b-2.txt",
-      "benchmarks/raw/20260922-imac-g5-quality-effects-mux/b-3.txt"
+      "benchmarks/raw/20260922-g5-imac-quality-effects-mux/b-1.txt",
+      "benchmarks/raw/20260922-g5-imac-quality-effects-mux/b-2.txt",
+      "benchmarks/raw/20260922-g5-imac-quality-effects-mux/b-3.txt"
     ]
   }
 ]

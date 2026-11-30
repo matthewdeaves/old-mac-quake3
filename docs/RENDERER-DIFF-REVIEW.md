@@ -35,7 +35,7 @@ tracked below as increments land.
 - Increments 2+3 verified together: 5-slice fat rebuilt (lipo-asserted),
   deployed to the G3, safebench 800x600 demo four: 26.2 fps, crashlogs=0,
   against the 26.1 pre-increment baseline. G4-class run via the Jenkins
-  bench-quake3-mini-g4 job; result in the #17 comment trail.
+  bench-quake3-g4-mini-tiger job; result in the #17 comment trail.
 - Increment 4 (`4f1e8cb5`): files.c/cvar.c security cluster, all ten
   commits (six apply-clean, four hand-ported; the fs_game trio taken as
   its settled combined state, not piecemeal). Verified: fat rebuilt,

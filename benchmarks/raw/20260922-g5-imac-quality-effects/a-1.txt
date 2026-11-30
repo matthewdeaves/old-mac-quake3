@@ -1,0 +1,1 @@
+[g5-imac 1440x900] NO-FPS-LINE  (crashlogs=2)

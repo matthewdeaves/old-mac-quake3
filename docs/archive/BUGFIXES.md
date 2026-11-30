@@ -9,16 +9,16 @@ Search by ticket or heading, then read that entry.
   was absent: the pre-clean ssh ended on `mv -f qconsole.log qconsole.log.prev`,
   which returns 1 with no old log, so `pre_rc=1` skipped the launch and the run
   read NO-FPS-LINE with empty output. Each such run moved nothing and wrote no
-  new log, so it repeated forever. Seen on qemu-tiger3d (QemuMac baseline 0/10
+  new log, so it repeated forever. Seen on qemu-tiger-vm (QemuMac baseline 0/10
   VALID). Fix: the pre-clean script ends with `exit 0`. Verified on
-  qemu-tiger3d: 1260 frames, 96.1 fps, launch-game.sh held the session.
+  qemu-tiger-vm: 1260 frames, 96.1 fps, launch-game.sh held the session.
 
 ## 2026-09-28 `safebench.sh` ran a full `qsreboot.sh` cycle the instant a   single post-run `reachable()` check failed, even though (per the   2026-09-27…
 
 - **2026-09-28** `safebench.sh` ran a full `qsreboot.sh` cycle the instant a
   single post-run `reachable()` check failed, even though (per the
   2026-09-27 fix below) we already knew this box can go briefly unreachable
-  and self-recover with no reboot at all. Reproduced live on imac-g5 (#69):
+  and self-recover with no reboot at all. Reproduced live on g5-imac (#69):
   round 1 of 3 hit exactly this, `kern.boottime` unchanged, host answered
   ssh again 5s later on its own. Fix: poll for up to `STALL_GRACE` (default
   90s) before invoking `reboot_m()`; a genuine wedge still falls through to
@@ -34,7 +34,7 @@ Search by ticket or heading, then read that entry.
   was already unreachable when the function was called and self-recovered
   on its own -- the "wait for it to go down" loop exits immediately in
   that case, so the `qsreboot.sh` command it sends may never even reach
-  the host. Reproduced live on imac-g5 (#69): the backstop claimed a
+  the host. Reproduced live on g5-imac (#69): the backstop claimed a
   reboot, but `kern.boottime` was byte-identical before and after --
   a ~5 minute sshd/network stall, not a reboot, and (on this evidence)
   not necessarily the GPU-driver wedge earlier sessions on #69 inferred
@@ -47,7 +47,7 @@ Search by ticket or heading, then read that entry.
 
 - **2026-09-23** `deploy-dmg.sh` never detached the DMG on Panther: it
   detached by mountpoint, and Panther's `hdiutil detach` takes only a device
-  name, so it failed silently (`-force` too). g5-panther had 10 images
+  name, so it failed silently (`-force` too). g5-tower-panther had 10 images
   attached and `ditto` failed with "Cannot allocate memory". Fix: keep the
   device from `hdiutil attach` and detach that. 3 deploys after: 0 attached. #60
 
@@ -129,7 +129,7 @@ Search by ticket or heading, then read that entry.
   `scripts/clear-launch-quarantine.sh` already existed in this repo (synced
   from old-mac-build-host) but was never called by `make-dmg.sh` or
   `deploy-dmg.sh` -- dead tooling. quakespasm and alephone hit and fixed the
-  identical failure on `imac-2019` the same day. Shipped the actual fix:
+  identical failure on `intel-imac-2019` the same day. Shipped the actual fix:
   `scripts/bundle/Fix-and-Install.command`, now bundled on every DMG from
   `make-dmg.sh`, that a user right-click-Opens once -- it installs to
   `~/Applications/quake3`, sets the Finder bundle bit
@@ -168,7 +168,7 @@ Search by ticket or heading, then read that entry.
   build (#39), which only works because Apple's gcc-4.0.1 exposes `vec_*` as
   bare compiler built-ins under `-faltivec`. First attempt gated the skip on
   `__APPLE_ALTIVEC__` too (Apple-only macro) - measured wrong against a real
-  build: the imac-2019 GCC14 cross-toolchain targets
+  build: the intel-imac-2019 GCC14 cross-toolchain targets
   `powerpc-apple-darwin8` and defines `__APPLE_ALTIVEC__`/`__APPLE_CC__`
   itself for compatibility, so that guard still skipped the include and
   failed with "implicit declaration of vec_splat_u32" etc. Real
@@ -184,17 +184,17 @@ Search by ticket or heading, then read that entry.
   Apple's gcc-4.0.1 only warned (`-Wno-error=incompatible-pointer-types`
   added to the GCC14 build path only, no source change).
   End result: `scripts/build.sh g3` and `g4` now build and link clean
-  end-to-end via `imac-2019`'s GCC14 (opt-in, `BUILD_HOST=imac-2019`) -
+  end-to-end via `intel-imac-2019`'s GCC14 (opt-in, `BUILD_HOST=intel-imac-2019`) -
   correct `ppc750`/`ppc7400` cpusubtype confirmed via `lipo` on both. Also
-  regression-built g4 on the real production toolchain (`mini-intel`,
+  regression-built g4 on the real production toolchain (`intel-mini-lion`,
   Apple gcc-4.0.1) after these changes - clean, unaffected (`__GNUC__ >= 5`
   is false there, so every changed guard takes its original branch).
   Not yet done: a real hardware timedemo/launch proof of a GCC14-built
-  binary, and a build-time comparison against `mini-intel` - see ADR 0020.
+  binary, and a build-time comparison against `intel-mini-lion` - see ADR 0020.
 
-## 2026-08-29 `imac-2019` and `imac-g5` shipped `com_maxfps "0"`   (uncapped) like every other machine tier, but unlike `arm64` and   `quad-g5` never got…
+## 2026-08-29 `intel-imac-2019` and `g5-imac` shipped `com_maxfps "0"`   (uncapped) like every other machine tier, but unlike `arm64` and   `quad-g5` never got…
 
-- **2026-08-29** `imac-2019` and `imac-g5` shipped `com_maxfps "0"`
+- **2026-08-29** `intel-imac-2019` and `g5-imac` shipped `com_maxfps "0"`
   (uncapped) like every other machine tier, but unlike `arm64` and
   `quad-g5` never got the fix those two tiers already carry for the same
   bug: at high enough fps the client's `CMD_BACKUP` (64-slot) usercmd ring
@@ -202,10 +202,10 @@ Search by ticket or heading, then read that entry.
   (`cg_draw.c`) declares a healthy connection dead - "Connection
   Interrupted" icon, `MAX_PACKET_USERCMDS` console spam, and broken
   movement, single player unaffected (loopback keeps pace fine). Reported
-  live (#40) on `imac-2019` against a real internet server; user confirmed
+  live (#40) on `intel-imac-2019` against a real internet server; user confirmed
   `/com_maxfps 125` in-console clears it immediately. Fixed at the source
   (`com_maxfps "125"`, matching the arm64/quad-g5 configs exactly) for
-  `imac-2019`; applied the same fix to `imac-g5` as a preventive parity fix
+  `intel-imac-2019`; applied the same fix to `g5-imac` as a preventive parity fix
   (same "no fps floor" class of machine, not independently reproduced
   there).
 ## 2026-08-28 `smoke-dmg.sh`/`bench.sh`/`safebench.sh` deleted   `baseq3/qconsole.log` as pre-launch "clean slate" setup, destroying the   previous run's…
@@ -214,7 +214,7 @@ Search by ticket or heading, then read that entry.
   `baseq3/qconsole.log` as pre-launch "clean slate" setup, destroying the
   previous run's evidence right when a crash/hang needs it (cross-port
   finding from old-mac-half-life-1 ADR 0018, same bug there). Now rotates
-  to `qconsole.log.prev` instead of `rm -f`. Verified live on quicksilver:
+  to `qconsole.log.prev` instead of `rm -f`. Verified live on g4-tower:
   two consecutive smoke runs left both files with distinct content/mtimes,
   not one overwritten copy.
 

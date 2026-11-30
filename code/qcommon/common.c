@@ -2512,7 +2512,7 @@ static const char *Com_GpuTierConfig( void )
 	switch ( rendererID & 0x00FE7F00 )
 	{
 	case 0x00021800:
-		// Measured only behind a G5 (970) so far: g5-tiger, 2x FSAA 47 fps at
+		// Measured only behind a G5 (970) so far: g5-tower-tiger, 2x FSAA 47 fps at
 		// 1680x1050. A G4 laptop with a Mobility R300 has the 60 fps floor
 		// and has not been measured, so it keeps the G4 baseline until it is.
 		if ( vramBytes >= 128L * 1024 * 1024 && Com_CpuIs970() )
@@ -2629,7 +2629,7 @@ static void Com_AutoConfigForMachine( void )
 			// overlay not taking effect and the log could not say why.
 			// CTL_KERN/KERN_OSRELEASE by NUMERIC MIB, not sysctlbyname("kern.
 			// osrelease"). The name lookup does not resolve on Panther: measured
-			// on yosemite 10.3.9, sysctlbyname returns -1 with errno 2 (ENOENT),
+			// on g3-bw-panther 10.3.9, sysctlbyname returns -1 with errno 2 (ENOENT),
 			// while /usr/sbin/sysctl -n kern.osrelease on the same machine prints
 			// 7.9.0 quite happily, because the CLI goes by MIB. The numeric form
 			// is in <sys/sysctl.h> on every Darwin from 10.3 up, so it is the

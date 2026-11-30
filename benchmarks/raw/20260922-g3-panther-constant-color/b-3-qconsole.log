@@ -71,7 +71,7 @@ Sys_LoadGameDll(./ioquake3.app/Contents/MacOS/baseq3/uippc.dylib) found vmMain f
 32 bots parsed
 Altivec support is disabled
 --- Common Initialization Complete ---
-Hostname: macs-Computer.lan
+Hostname: g3-bw-panther
 IP: <lan-ip>
 Opening IP6 socket: [::]:27960
 Opening IP socket: 0.0.0.0:27960

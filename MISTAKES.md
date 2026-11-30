@@ -4,6 +4,9 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/MISTAKES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
+## 2026-11-30 release A/B in the tools container: evidence vanished, and a killed container left a bench half done
+`bench-evidence.sh` writes its bundle under `$HOME/oldmac/evidence/quake3/` inside the throwaway tools container; without that directory mounted from the host the bundle was gone before `verdict.txt` was written (every run rc=1, no fps). Mount a host directory at that path. Separately, the container running a four-pair A/B on a Lion mini was killed (exit 137, cause not found) between a deploy and a bench: the last candidate round was lost and reruns there failed while another session's build loaded the host, so that host has 4 baseline and 3 candidate rounds. Run a long interleave as one claim, and match containers by their command line, never by image, when stopping one.
+
 ## 2026-09-25 g5-imac went unresponsive after a clean timedemo at native resolution (2026-09-25)
 **What happened.** `bench-evidence.sh g5-imac baseline-r1` at `BENCH_RES=1440x900` (g5-imac's confirmed native resolution, `docs/PROFILING.md`, no mode switch involved) ran a real timedemo to completion -- 1260 frames, 34.2 seconds, 36.8 fps printed by `CL_DemoCompleted()` -- and then the host went unresponsive.
 Full cause, fix and evidence: `docs/archive/MISTAKES.md`, search the distinctive heading text.

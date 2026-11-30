@@ -111,6 +111,18 @@ See `docs/profiling/august-experiments.md`.
 
 See `docs/profiling/august-experiments.md`.
 
+## Release A/B, v0.6.21 against the v0.6.22-rc1 candidate (2026-11-30, PowerPC and Intel slices)
+
+Same Mac, pinned settings, native resolution, interleaved A B A B through `bench-evidence.sh` (installed binary hashed against the artefact), demo `four`. Mean fps, runs per side:
+
+| Machine class | v0.6.21 | candidate | runs |
+|---|---|---|---|
+| Snow Leopard mini, 1920x1080 | 120.9 | 122.3 | 4 + 4 (bench-compare: NO-DIFFERENCE) |
+| Lion mini, 1920x1080 (vsync-quantised) | 56.3 | 56.9 | 4 + 3 (NO-DIFFERENCE) |
+| Tiger G4 mini, 1680x1050 | 21.5 | 21.6 | 3 + 3 (INCONCLUSIVE: identical samples) |
+
+The candidate changes no engine behaviour (comment edits and per-class config file names only), so no difference is the expected result.
+
 ## Open questions
 
 - **Fleet-wide vsync.** Only the Lion mini sets `r_swapInterval`. The trade: kills

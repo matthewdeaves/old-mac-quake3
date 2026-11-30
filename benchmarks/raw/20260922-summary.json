@@ -1,8 +1,8 @@
 [
   {
-    "group": "yosemite-constant-color",
+    "group": "g3-panther-constant-color",
     "leg": "a",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "0dbbc761",
     "runs": [
@@ -12,15 +12,15 @@
     ],
     "median_2_3": 21.2,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-constant-color/a-1.txt",
-      "benchmarks/raw/20260922-yosemite-constant-color/a-2.txt",
-      "benchmarks/raw/20260922-yosemite-constant-color/a-3.txt"
+      "benchmarks/raw/20260922-g3-panther-constant-color/a-1.txt",
+      "benchmarks/raw/20260922-g3-panther-constant-color/a-2.txt",
+      "benchmarks/raw/20260922-g3-panther-constant-color/a-3.txt"
     ]
   },
   {
-    "group": "yosemite-constant-color",
+    "group": "g3-panther-constant-color",
     "leg": "b",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "0dbbc761",
     "runs": [
@@ -30,9 +30,9 @@
     ],
     "median_2_3": 21.2,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-constant-color/b-1.txt",
-      "benchmarks/raw/20260922-yosemite-constant-color/b-2.txt",
-      "benchmarks/raw/20260922-yosemite-constant-color/b-3.txt"
+      "benchmarks/raw/20260922-g3-panther-constant-color/b-1.txt",
+      "benchmarks/raw/20260922-g3-panther-constant-color/b-2.txt",
+      "benchmarks/raw/20260922-g3-panther-constant-color/b-3.txt"
     ]
   },
   {
@@ -108,9 +108,9 @@
     ]
   },
   {
-    "group": "yosemite-direct-texcoords",
+    "group": "g3-panther-direct-texcoords",
     "leg": "a",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "e478d815",
     "runs": [
@@ -120,15 +120,15 @@
     ],
     "median_2_3": 23.1,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-direct-texcoords/a-1.txt",
-      "benchmarks/raw/20260922-yosemite-direct-texcoords/a-2.txt",
-      "benchmarks/raw/20260922-yosemite-direct-texcoords/a-3.txt"
+      "benchmarks/raw/20260922-g3-panther-direct-texcoords/a-1.txt",
+      "benchmarks/raw/20260922-g3-panther-direct-texcoords/a-2.txt",
+      "benchmarks/raw/20260922-g3-panther-direct-texcoords/a-3.txt"
     ]
   },
   {
-    "group": "yosemite-direct-texcoords",
+    "group": "g3-panther-direct-texcoords",
     "leg": "b",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "e478d815",
     "runs": [
@@ -138,15 +138,15 @@
     ],
     "median_2_3": 22.2,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-direct-texcoords/b-1.txt",
-      "benchmarks/raw/20260922-yosemite-direct-texcoords/b-2.txt",
-      "benchmarks/raw/20260922-yosemite-direct-texcoords/b-3.txt"
+      "benchmarks/raw/20260922-g3-panther-direct-texcoords/b-1.txt",
+      "benchmarks/raw/20260922-g3-panther-direct-texcoords/b-2.txt",
+      "benchmarks/raw/20260922-g3-panther-direct-texcoords/b-3.txt"
     ]
   },
   {
-    "group": "yosemite-scalar-mixer",
+    "group": "g3-panther-scalar-mixer",
     "leg": "a",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "e478d815",
     "runs": [
@@ -156,15 +156,15 @@
     ],
     "median_2_3": 25.35,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-scalar-mixer/a-1.txt",
-      "benchmarks/raw/20260922-yosemite-scalar-mixer/a-2.txt",
-      "benchmarks/raw/20260922-yosemite-scalar-mixer/a-3.txt"
+      "benchmarks/raw/20260922-g3-panther-scalar-mixer/a-1.txt",
+      "benchmarks/raw/20260922-g3-panther-scalar-mixer/a-2.txt",
+      "benchmarks/raw/20260922-g3-panther-scalar-mixer/a-3.txt"
     ]
   },
   {
-    "group": "yosemite-scalar-mixer",
+    "group": "g3-panther-scalar-mixer",
     "leg": "b",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "e478d815",
     "runs": [
@@ -174,9 +174,9 @@
     ],
     "median_2_3": 26.0,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-scalar-mixer/b-1.txt",
-      "benchmarks/raw/20260922-yosemite-scalar-mixer/b-2.txt",
-      "benchmarks/raw/20260922-yosemite-scalar-mixer/b-3.txt"
+      "benchmarks/raw/20260922-g3-panther-scalar-mixer/b-1.txt",
+      "benchmarks/raw/20260922-g3-panther-scalar-mixer/b-2.txt",
+      "benchmarks/raw/20260922-g3-panther-scalar-mixer/b-3.txt"
     ]
   },
   {
@@ -396,9 +396,9 @@
     ]
   },
   {
-    "group": "yosemite-flare-sync-restored",
+    "group": "g3-panther-flare-sync-restored",
     "leg": "a",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "67761e63",
     "runs": [
@@ -408,15 +408,15 @@
     ],
     "median_2_3": 25.75,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-flare-sync-restored/a-1.txt",
-      "benchmarks/raw/20260922-yosemite-flare-sync-restored/a-2.txt",
-      "benchmarks/raw/20260922-yosemite-flare-sync-restored/a-3.txt"
+      "benchmarks/raw/20260922-g3-panther-flare-sync-restored/a-1.txt",
+      "benchmarks/raw/20260922-g3-panther-flare-sync-restored/a-2.txt",
+      "benchmarks/raw/20260922-g3-panther-flare-sync-restored/a-3.txt"
     ]
   },
   {
-    "group": "yosemite-flare-sync-restored",
+    "group": "g3-panther-flare-sync-restored",
     "leg": "b",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "67761e63",
     "runs": [
@@ -426,9 +426,9 @@
     ],
     "median_2_3": 25.95,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-flare-sync-restored/b-1.txt",
-      "benchmarks/raw/20260922-yosemite-flare-sync-restored/b-2.txt",
-      "benchmarks/raw/20260922-yosemite-flare-sync-restored/b-3.txt"
+      "benchmarks/raw/20260922-g3-panther-flare-sync-restored/b-1.txt",
+      "benchmarks/raw/20260922-g3-panther-flare-sync-restored/b-2.txt",
+      "benchmarks/raw/20260922-g3-panther-flare-sync-restored/b-3.txt"
     ]
   },
   {
@@ -720,9 +720,9 @@
     ]
   },
   {
-    "group": "yosemite-weapon-effects",
+    "group": "g3-panther-weapon-effects",
     "leg": "a",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "67761e63",
     "runs": [
@@ -732,15 +732,15 @@
     ],
     "median_2_3": 26.05,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-weapon-effects/a-1.txt",
-      "benchmarks/raw/20260922-yosemite-weapon-effects/a-2.txt",
-      "benchmarks/raw/20260922-yosemite-weapon-effects/a-3.txt"
+      "benchmarks/raw/20260922-g3-panther-weapon-effects/a-1.txt",
+      "benchmarks/raw/20260922-g3-panther-weapon-effects/a-2.txt",
+      "benchmarks/raw/20260922-g3-panther-weapon-effects/a-3.txt"
     ]
   },
   {
-    "group": "yosemite-weapon-effects",
+    "group": "g3-panther-weapon-effects",
     "leg": "b",
-    "machine": "yosemite",
+    "machine": "g3-panther",
     "resolution": "800x600",
     "engine_source": "67761e63",
     "runs": [
@@ -750,9 +750,9 @@
     ],
     "median_2_3": 25.95,
     "evidence": [
-      "benchmarks/raw/20260922-yosemite-weapon-effects/b-1.txt",
-      "benchmarks/raw/20260922-yosemite-weapon-effects/b-2.txt",
-      "benchmarks/raw/20260922-yosemite-weapon-effects/b-3.txt"
+      "benchmarks/raw/20260922-g3-panther-weapon-effects/b-1.txt",
+      "benchmarks/raw/20260922-g3-panther-weapon-effects/b-2.txt",
+      "benchmarks/raw/20260922-g3-panther-weapon-effects/b-3.txt"
     ]
   },
   {

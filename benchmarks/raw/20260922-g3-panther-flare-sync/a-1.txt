@@ -1,0 +1,1 @@
+[g3-panther 800x600] NO-FPS-LINE  (crashlogs=0)

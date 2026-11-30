@@ -47,6 +47,10 @@ jobs:
         run: tests/test-shims.sh
       - name: deploy, make-dmg, release-check (fake ssh)
         run: tests/test-release-scripts.sh
+      - name: make-app without PlistBuddy
+        run: tests/test-make-app.sh
+      - name: build-fat tail without file(1)
+        run: tests/test-build-fat-tail.sh
       - name: Python tests (exit 77 means skipped)
         run: |
           for t in tests/*.py; do

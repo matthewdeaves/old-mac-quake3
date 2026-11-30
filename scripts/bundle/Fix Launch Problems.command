@@ -3,7 +3,7 @@
 # internet" flag that can make ioquake3.app launch cut off from its own
 # data files (App Translocation, macOS 10.12 Sierra and later). Safe to run
 # more than once; does nothing if there is nothing to fix. Same helper as
-# Quakespasm's and the other old-Mac ports: no copy, no install, it fixes the
+# the other old-Mac ports: no copy, no install, it fixes the
 # folder it sits in, wherever that is.
 #
 # Self-contained on purpose: no sidecar helper folder to lose in a drag.

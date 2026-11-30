@@ -201,7 +201,7 @@ hand from inside that folder is:  xattr -dr com.apple.quarantine .
 Apple Silicon runs the native arm64 slice, and Core Duo / Core Solo Macs the i386 slice.
 
 Display: the game starts fullscreen at your desktop's current resolution (no video mode
-switch). The one exception is G3 Macs, which start at a fixed 640x480 set at startup. Alt-Enter
+switch). The one exception is G3 Macs, which start at a fixed 800x600 set at startup (640x480 on an unrecognised G3). Alt-Enter
 toggles windowed. Default controls: CONTROLS.md.
 
 MANUAL INSTALL (if you'd rather not run a script)
@@ -223,7 +223,7 @@ On launch the app reads the Mac's model (hw.model) and applies a tuned config
 for that machine automatically - resolution, texture/effect detail and vsync are
 picked to look their best while staying playable on that GPU. Measured on the
 bench fleet at each machine's native resolution:
-  • G3 449 MHz / Rage 128    640x480    ~21 fps  (fixed fullscreen size, effects on)
+  • G3 449 MHz / Rage 128    800x600    ~25 fps  (fixed fullscreen size, effects on)
   • G4 733 MHz / Radeon 9000  1680x1050 ~42 fps  (16x aniso + trilinear)
   • Core 2 Duo / GMA 950      1920x1080 ~57 fps  (vsync on - no tearing)
   • G5 2.0 GHz / Radeon 9600  1440x900  ~60 fps  (maxed: aniso 8x, trilinear)

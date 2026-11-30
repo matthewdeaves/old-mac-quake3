@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #include <signal.h>
 #include <stdlib.h>
+#include "sys_quitreq.h"
 #include <unistd.h>	// _exit, for the mid-shutdown signal bail-out in Sys_SigHandler
 #include <limits.h>
 #include <sys/types.h>
@@ -690,11 +691,18 @@ int main( int argc, char **argv )
 	signal( SIGILL, Sys_SigHandler );
 	signal( SIGFPE, Sys_SigHandler );
 	signal( SIGSEGV, Sys_SigHandler );
-	signal( SIGTERM, Sys_SigHandler );
-	signal( SIGINT, Sys_SigHandler );
+	// TERM, INT and HUP only request a quit; the loop below performs it
+	// between frames (see sys_quitreq.h). Never tear down inside a handler.
+	signal( SIGTERM, Sys_QuitRequestHandler );
+	signal( SIGINT, Sys_QuitRequestHandler );
+#ifdef SIGHUP
+	signal( SIGHUP, Sys_QuitRequestHandler );
+#endif
 
 	while( 1 )
 	{
+		if( sys_quitRequested )
+			Com_Quit_f( );
 		IN_Frame( );
 		Com_Frame( );
 	}

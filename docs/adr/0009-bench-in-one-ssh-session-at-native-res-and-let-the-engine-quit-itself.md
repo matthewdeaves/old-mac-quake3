@@ -40,8 +40,12 @@ the Lion mini and the G5 have each needed reboots during bench rounds.
    (SIGKILL, SIGPIPE, wedge) leaves `~/Library/Application Support/Quake3/
    ioq3.pid`; the next launch pops a modal "Abnormal Exit - safe video
    settings?" dialog (`common.c`, via `Sys_WritePIDFile`) that blocks forever
-   with no keyboard to answer it. SIGTERM and SIGINT *are* handled and do clean
-   up; only SIGKILL and SIGPIPE strand the pid.
+   with no keyboard to answer it. SIGTERM, SIGINT and SIGHUP only set a
+   flag; the main loop then runs the normal quit (`Com_Quit_f`) between frames,
+   so they clean up the same way a console `quit` does (since 2026-11-30;
+   before that the handler tore down inside the signal and hung a G5 Dual,
+   Radeon 9600, Leopard). Still prefer the engine's own `quit`: a signal waits
+   for the next frame. Only SIGKILL and SIGPIPE strand the pid.
 
 ## Decision
 

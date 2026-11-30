@@ -132,7 +132,7 @@ echo "==> [$TARGET] verify (expect CPU subtype: $SUBTYPE)"
 got=$("$(dirname "$0")/macho-archs.sh" "$LOCAL_BIN")
 echo "    cpusubtype: $got (want $SUBTYPE)"
 [ "$got" = "$SUBTYPE" ] || { echo "build.sh: cpusubtype is '$got', want '$SUBTYPE' - re-stamp failed"; exit 1; }
-file "$LOCAL_BIN" | sed 's/^/    /'
+command -v file >/dev/null 2>&1 && file "$LOCAL_BIN" | sed 's/^/    /'  # informational only; macho-archs.sh above is the check
 
 # SDL linkage: the binary references @executable_path/libSDL-1.2.0.dylib, so the
 # fat dylib (code/libs/macosx/) just needs to sit next to it — deploy.sh ships it.

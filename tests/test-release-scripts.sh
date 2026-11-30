@@ -10,7 +10,7 @@ fails=0
 ok()  { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails+1)); }
 
-mkdir -p "$T/scripts" "$T/bin" "$T/build" "$T/dist" "$T/code/libs/macosx"
+mkdir -p "$T/scripts" "$T/bin" "$T/build" "$T/dist" "$T/code/libs/macosx" && mkdir -p "$T/docs" && cp "$ROOT/docs/CONTROLS.md" "$T/docs/CONTROLS.md"
 cp "$ROOT/scripts/deploy.sh" "$ROOT/scripts/make-dmg.sh" "$ROOT/scripts/release-check.sh" "$ROOT/scripts/common.sh" \
    "$ROOT/scripts/rsync-extra.sh" "$ROOT/scripts/claim-self.sh" "$ROOT/scripts/macho-archs.sh" "$T/scripts/"
 cp "$ROOT/scripts/plist-string.sh" "$T/scripts/"

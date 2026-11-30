@@ -152,14 +152,18 @@ cp -a "$APP_SRC" "$IMG/ioquake3.app"
 # the command file -- a hidden dir would silently get left behind on the
 # image by that gesture and break the fix on next run.
 mkdir -p "$IMG/fix-support"
-cp "$("$REPO_ROOT/scripts/shared.sh" --resolve clear-launch-quarantine.sh)" "$IMG/fix-support/clear-launch-quarantine.sh"
 cp "$REPO_ROOT/scripts/bundle/set-bundle-bit"       "$IMG/fix-support/set-bundle-bit"
 cp "$REPO_ROOT/scripts/bundle/Fix Launch Problems.command" "$IMG/Fix Launch Problems.command"
-chmod +x "$IMG/fix-support/clear-launch-quarantine.sh" "$IMG/fix-support/set-bundle-bit" "$IMG/Fix Launch Problems.command"
+chmod +x "$IMG/fix-support/set-bundle-bit" "$IMG/Fix Launch Problems.command"
+cp "$REPO_ROOT/docs/CONTROLS.md" "$IMG/CONTROLS.md"
 
 cat > "$IMG/README.txt" <<EOF
 ioquake3 - OldMac fat build ($VERSION)
 ======================================
+
+On macOS 10.12+ (incl. Apple Silicon), if the game can't find its data or won't open,
+run "Fix Launch Problems.command" once (see FIRST LAUNCH below). Your own pak0.pk3 ... pak8.pk3
+go in the baseq3/ folder next to ioquake3.app. Default controls: CONTROLS.md.
 
 A single universal build of ioquake3 (SDL 1.2 baseline) for vintage Macs:
   • PowerPC G3  (ppc750)   - Mac OS X 10.3.9 Panther or later
@@ -180,32 +184,25 @@ The game modules
 (cgame/qagame/ui) ship as native dylibs inside the app too, loaded in place of
 the bytecode for a small speed-up (falls back to the bytecode automatically).
 
-INSTALL (recommended, works on every Mac in this image)
----------------------------------------------------------
-1. Drag everything out of this window - ioquake3.app, "Fix Launch
-   Problems.command", and the fix-support folder - to wherever you want the
-   game to live (an empty folder is easiest, e.g. ~/Applications/quake3).
-2. Right-click "Fix Launch Problems.command" there and choose Open (a plain
-   double-click is blocked the first time on modern macOS - it is not
-   Developer ID signed. Click Open again if macOS asks to confirm).
+FIRST LAUNCH
+------------
+Drag everything out of this window - ioquake3.app and "Fix Launch Problems.command" -
+to wherever you want the game to live (an empty folder is easiest, e.g. ~/Applications/quake3).
+Add your own pak0.pk3 ... pak8.pk3 (this image ships NO game data) into a baseq3/ folder
+next to ioquake3.app, then double-click ioquake3.app.
 
-   On OS X 10.5-10.7 (Leopard, Snow Leopard, Lion) you do NOT need to run
-   this at all - Gatekeeper isn't on by default there yet (that starts in
-   OS X 10.8 Mountain Lion). The script checks your OS version itself and
-   just tells you so if you run it anyway; either way, skip straight to
-   step 4 there and just double-click ioquake3.app once you've dragged it
-   out.
-3. It clears the quarantine flag that otherwise breaks the first launch on
-   modern macOS, right where you put it - it does not move or copy anything
-   for you. (On Panther/Tiger it still sets the Finder bundle icon, a
-   separate old-Finder fix, unrelated to quarantine.) A Terminal window
-   shows what it did, then waits for Return.
-4. Add your Quake III game data - your own pak0.pk3 … pak8.pk3 (this image
-   ships NO game data) - into the baseq3/ folder next to ioquake3.app.
-5. From then on, double-click ioquake3.app in that folder like any other app.
+If it can't find its data, or does nothing at all: open that folder, right-click
+"Fix Launch Problems.command" and choose Open (once - this app isn't Developer ID signed,
+so any unsigned script needs one right-click-Open bypass instead of a plain
+double-click), then try ioquake3.app again. This happens on macOS 10.12 Sierra and later,
+where a quarantined app can run from a random sandboxed copy of itself and so cannot see
+baseq3/ next to it. Not needed before 10.12; the script checks the OS version. Doing it by
+hand from inside that folder is:  xattr -dr com.apple.quarantine .
+Apple Silicon runs the native arm64 slice, and Core Duo / Core Solo Macs the i386 slice.
 
-Re-running "Fix Launch Problems.command" after a future update is safe: it
-never touches an existing baseq3/ folder, so your game data stays put.
+Display: the game starts fullscreen at your desktop's current resolution (no video mode
+switch). The one exception is G3 Macs, which start at a fixed 640x480 set at startup. Alt-Enter
+toggles windowed. Default controls: CONTROLS.md.
 
 MANUAL INSTALL (if you'd rather not run a script)
 --------------------------------------------------
@@ -215,7 +212,7 @@ MANUAL INSTALL (if you'd rather not run a script)
 2. Double-click ioquake3.app from THAT folder - not from this disk image.
 On Panther/Tiger/Leopard/Lion this just works. On modern macOS, right-click
 ioquake3.app and choose Open the first time instead of double-clicking, or
-use the installer above.
+use Fix Launch Problems.command above.
 
 The app finds baseq3 in the folder that CONTAINS the .app (it strips its own
 bundle path), so keep the .app next to baseq3/.
@@ -226,7 +223,7 @@ On launch the app reads the Mac's model (hw.model) and applies a tuned config
 for that machine automatically - resolution, texture/effect detail and vsync are
 picked to look their best while staying playable on that GPU. Measured on the
 bench fleet at each machine's native resolution:
-  • G3 449 MHz / Rage 128    800x600    ~22 fps  (lightmaps + shaders + effects)
+  • G3 449 MHz / Rage 128    640x480    ~21 fps  (fixed fullscreen size, effects on)
   • G4 733 MHz / Radeon 9000  1680x1050 ~42 fps  (16x aniso + trilinear)
   • Core 2 Duo / GMA 950      1920x1080 ~57 fps  (vsync on - no tearing)
   • G5 2.0 GHz / Radeon 9600  1440x900  ~60 fps  (maxed: aniso 8x, trilinear)
@@ -348,7 +345,7 @@ package_and_verify() {
     # just carried over as part of img/, no separate transfer needed. Not
     # fatal: Fix Launch Problems.command's own runtime step is still the
     # fallback if this ever silently does nothing.
-    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "'$REMOTE/img/fix-support/set-bundle-bit' '$REMOTE/img/ioquake3.app'" || true
+    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "'$REMOTE/img/fix-support/set-bundle-bit' '$REMOTE/img/ioquake3.app'; rm -rf '$REMOTE/img/fix-support'" || true
 
     # UDZO = zlib-compressed read-only image; widest compatibility incl. Panther.
     ssh "${SSH_OPTS[@]}" "$DMG_HOST" "rm -f '$REMOTE/out.dmg' && \

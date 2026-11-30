@@ -3,7 +3,7 @@
 # sets a flag, the main loop runs Com_Quit_f. Compiles code/sys/sys_quitreq.h on
 # the host and checks the wiring in sys_main.c / sys_unix.c.
 set -u
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 FAIL=0
 bad() { echo "FAIL: $*"; FAIL=1; }
 ok() { echo "ok: $*"; }

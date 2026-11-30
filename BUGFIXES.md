@@ -4,6 +4,9 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/BUGFIXES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
+## 2026-11-30 App Translocation: missing-pak error now says why when resolution fails
+Sys_ResolveTranslocatedPath (issue #37) maps a translocated binary path back, but if it ever fails fs_basepath stays in the read-only mount and the player was told pak0.pk3 is missing. FS_CheckPak0 now adds an App Translocation explanation and the Fix Launch Problems.command step when fs_basepath is under /AppTranslocation/.
+
 ## 2026-11-30 SIGTERM/SIGINT/SIGHUP tore the engine down inside the signal handler and hard-hung a G5
 A test script sent a fullscreen v0.6.21 a TERM, then 3 s later a HUP, then another TERM; the G5 Dual (Radeon 9600, Leopard) locked up and needed a power cycle. `Sys_SigHandler` ran CL_Shutdown/SV_Shutdown/Sys_Exit (renderer, SDL video, display release) inside the handler, interrupting the main thread mid-GL; the first teardown stalled, the HUP hit the DOUBLE SIGNAL FAULT branch and ran SDL_Quit again on top of it. Fixed forward: TERM, INT and HUP now only set a `volatile sig_atomic_t` (`code/sys/sys_quitreq.h`), and the main loop in `sys_main.c` runs `Com_Quit_f` between frames (the console `quit` path); repeats do nothing. Crash signals keep `Sys_SigHandler` and its `com_quitting` guard. Test: `tests/test-deferred-quit.sh`. Needs a real-hardware check and a new release.
 

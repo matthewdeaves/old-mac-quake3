@@ -13,8 +13,7 @@ bad() { echo "FAIL $1"; fails=$((fails+1)); }
 mkdir -p "$T/scripts" "$T/bin" "$T/build" "$T/dist" "$T/code/libs/macosx"
 cp "$ROOT/scripts/deploy.sh" "$ROOT/scripts/make-dmg.sh" "$ROOT/scripts/release-check.sh" "$ROOT/scripts/common.sh" \
    "$ROOT/scripts/rsync-extra.sh" "$ROOT/scripts/claim-self.sh" "$ROOT/scripts/macho-archs.sh" "$T/scripts/"
-# the sandbox has no /usr/libexec/PlistBuddy: point the sandbox copy at the fake
-sed -i.bak "s#/usr/libexec/PlistBuddy#$T/bin/PlistBuddy#" "$T/scripts/make-dmg.sh"
+cp "$ROOT/scripts/plist-string.sh" "$T/scripts/"
 cp -R "$ROOT/scripts/bundle" "$T/scripts/bundle"
 git -C "$T" init -q . && git -C "$T" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 echo sdl > "$T/code/libs/macosx/libSDL-1.2.0.dylib"
@@ -45,7 +44,7 @@ cat > "$T/scripts/make-app.sh" <<'EOS'
 #!/bin/sh
 d="$(cd "$(dirname "$0")/.." && pwd)/build/ioquake3.app/Contents"
 mkdir -p "$d/MacOS"; echo engine > "$d/MacOS/ioquake3"; echo sdl > "$d/MacOS/libSDL-1.2.0.dylib"
-echo "${Q3_PORT_VERSION:-none}" > "$d/version"
+printf '<dict>\n<key>CFBundleVersion</key>\n<string>%s</string>\n</dict>\n' "${Q3_PORT_VERSION:-none}" > "$d/Info.plist"
 EOS
 cat > "$T/scripts/lsregister-app.sh" <<'EOS'
 #!/bin/sh
@@ -56,10 +55,6 @@ cat > "$T/scripts/pick-bench-host.sh" <<'EOS'
 echo "pick $*" >> "$(dirname "$0")/../calls"
 case "$1" in --acquire) [ "${FAKE_BUSY:-}" = "$2" ] && exit 1 ;; esac
 exit 0
-EOS
-cat > "$T/bin/PlistBuddy" <<'EOS'
-#!/bin/sh
-cat "$(dirname "$0")/../build/ioquake3.app/Contents/version"
 EOS
 cat > "$T/bin/ssh" <<'EOS'
 #!/bin/bash

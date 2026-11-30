@@ -45,10 +45,10 @@ Q3_PORT_VERSION="${Q3_PORT_VERSION:-$(git -C "$PROJ" describe --tags --always --
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$PLIST" "$APP/Contents/Info.plist"
-/usr/libexec/PlistBuddy \
-  -c "Set :CFBundleShortVersionString 1.36-oldmac-$Q3_PORT_VERSION" \
-  -c "Set :CFBundleVersion $Q3_PORT_VERSION" \
-  "$APP/Contents/Info.plist" >/dev/null
+# shellcheck source=plist-string.sh
+. "$PROJ/scripts/plist-string.sh"
+plist_set CFBundleShortVersionString "1.36-oldmac-$Q3_PORT_VERSION" "$APP/Contents/Info.plist"
+plist_set CFBundleVersion "$Q3_PORT_VERSION" "$APP/Contents/Info.plist"
 echo "==> stamped bundle version: 1.36-oldmac-$Q3_PORT_VERSION"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp "$FAT"  "$APP/Contents/MacOS/ioquake3"; chmod +x "$APP/Contents/MacOS/ioquake3"

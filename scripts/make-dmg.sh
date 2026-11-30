@@ -129,7 +129,9 @@ Q3_PORT_VERSION="$VERSION" scripts/make-app.sh >/dev/null
 APP_SRC="$REPO_ROOT/build/ioquake3.app"
 test -d "$APP_SRC" || { echo "[make-dmg] make-app.sh did not produce $APP_SRC" >&2; exit 1; }
 
-STAMPED=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_SRC/Contents/Info.plist" 2>/dev/null || echo '')
+# shellcheck source=plist-string.sh
+. "$REPO_ROOT/scripts/plist-string.sh"
+STAMPED=$(plist_get CFBundleVersion "$APP_SRC/Contents/Info.plist" 2>/dev/null || echo '')
 [ "$STAMPED" = "$VERSION" ] || {
   echo "[make-dmg] .app CFBundleVersion is '$STAMPED', expected '$VERSION'" >&2; exit 1; }
 echo "[make-dmg] bundle version verified: $STAMPED"

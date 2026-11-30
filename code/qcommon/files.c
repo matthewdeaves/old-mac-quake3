@@ -3484,6 +3484,21 @@ static void FS_CheckPak0( void )
 					"re-install the 1.32 point release. ");
 		}
 
+#ifdef __APPLE__
+		/* fs_basepath still inside a Gatekeeper App Translocation mount:
+		 * Sys_ResolveTranslocatedPath (sys_osx.m) could not map it back to
+		 * the real folder, so baseq3/ beside the app is invisible. Say what
+		 * actually fixes it instead of blaming the player's pak files. */
+		if(strstr(fs_basepath->string, "/AppTranslocation/"))
+		{
+			Q_strcat(errorText, sizeof(errorText),
+					"macOS is running ioquake3.app from a temporary read-only copy "
+					"(App Translocation), so it cannot see the baseq3 folder next to it. "
+					"Right-click \"Fix Launch Problems.command\" beside the app, choose Open, "
+					"then open the game again. ");
+		}
+#endif
+
 		Q_strcat(errorText, sizeof(errorText),
 				va("Also check that your ioq3 executable is in "
 					"the correct place and that every file "

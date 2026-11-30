@@ -71,7 +71,7 @@ Sys_LoadGameDll(./ioquake3.app/Contents/MacOS/baseq3/uippc.dylib) found vmMain f
 Altivec support is enabled
 --- Common Initialization Complete ---
 Hostname: g4-mini-1.lan
-IP: 10.188.1.62
+IP: <lan-ip>
 Opening IP6 socket: [::]:27960
 Opening IP socket: 0.0.0.0:27960
 tty console mode disabled

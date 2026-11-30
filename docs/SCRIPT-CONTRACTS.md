@@ -27,7 +27,7 @@ they bite inside these scripts.
   `ppc7400`, `-lion` -> `x86_64`. The build's own `lipo` assertion is the real
   guard. `docs/adr/0003`
 - **Never modify** the read-only Q3 install at
-  `mini-intel:/Users/mini/Games/ioquake3/`, or the shared `/Developer/SDKs`.
+  the Lion mini's `~/Games/ioquake3/`, or the shared `/Developer/SDKs`.
 
 ## Machine and process gotchas
 
@@ -55,8 +55,8 @@ they bite inside these scripts.
   truncates at 79 columns. Use `killall -0 <name>` or `ps -axc -o pid,ucomm`.
 - **Panther `/bin/sleep` is integer-only** - `sleep 0.2` returns instantly. Poll
   loops use `sleep 1`.
-- **yosemite rsync needs `--protocol=29`** (Panther ships rsync 2.5.x).
-- **`mini-intel` sleeps** - "No route to host" means asleep; wake and retry.
+- **the G3 needs rsync `--protocol=29`** (Panther ships rsync 2.5.x).
+- **the Lion mini sleeps** - "No route to host" means asleep; wake and retry.
 - Any script that direct-execs the engine must call `lsregister-app.sh` on the
   way out. `docs/adr/0010`
 
@@ -67,12 +67,15 @@ they bite inside these scripts.
   don't rely on Q3 auto-quitting after a demo.
 - The `<demo>` argument is a real Q3 demo name (e.g. `four`), not `demo1/2/3`.
   Point-release `.dm_68` demos live in `pak8.pk3`.
-- `qconsole.log` lands under `fs_homepath`; `bench.sh` sets `fs_homepath=$PWD`
+- `qconsole.log` lands under `fs_homepath`; `safebench.sh` sets `fs_homepath` to the install dir
   so it writes into `/Applications/Quake3/baseq3/` (moved off `~/Desktop/`
   2026-09-04, old-mac-quake3#49 -- TCC silently denies a headless launch read
   access there on modern macOS, with nothing written to qconsole.log; then off
   `~/quake3-play/` onto the canonical `/Applications/Quake3` install, #51).
 - `benchmarks/results.csv` is **rolling history** - never wipe it mid-round.
   `--reset` is the only wipe and backs up first.
-- `bench.sh` validates the resolution argument: `bench.sh <m> four 3` would
-  otherwise time a 3x3 render.
+- `safebench.sh` takes `<host> <WxH> [demo]`; `parallel-bench.sh` fixes the order.
+
+## Claims
+
+Every script that drives a fleet Mac re-execs under `scripts/pick-bench-host.sh --run`, so the host is claimed for the run. Check `scripts/pick-bench-host.sh --status` before assuming a box is idle. `BENCH_NO_LOCK=1` is for debugging the picker only.

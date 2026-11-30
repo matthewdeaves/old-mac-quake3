@@ -6,7 +6,7 @@ import tempfile
 
 source = (Path(__file__).resolve().parents[1] / 'scripts/safebench.sh').read_text()
 start = source.index('  have_pak0=0\n')
-end = source.index('  # gentle pre-clean:', start)
+end = source.index('  killall -TERM ioquake3', start)
 remote = source[start:end].replace(r'\"', '"').replace(r'\$', '$')
 with tempfile.TemporaryDirectory(prefix='q3-bench-data-') as tmp:
     root = Path(tmp)

@@ -12,3 +12,5 @@ benchmarks/results.csv.bak.*
 
 # Codex CLI state
 .codex/
+__pycache__/
+*.pyc

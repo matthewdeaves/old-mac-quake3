@@ -24,8 +24,8 @@ cannot write old ones.
 `-format UDZO`, and md5s every shipped binary inside the finished image against
 the local source.**
 
-- `DMG_HOST` defaults to the first reachable Tiger box, `mini-g4` then
-  `quicksilver`. Both write Panther-mountable images.
+- `DMG_HOST` defaults to the first reachable Tiger box, the G4 mini then
+  the 733 MHz G4. Both write Panther-mountable images.
 - The **binary** is always built on Lion by `build-fat.sh` (ADR 0004);
   `DMG_HOST` only runs the packaging step on the staged tree.
 - Verification mounts the finished image, hashes the engine and the six native

@@ -11,8 +11,8 @@ Status: accepted (documented limitation, no code change)
 
 `Com_AutoConfigForMachine()` (`code/qcommon/common.c`, ADR 0007) overlays a
 per-machine config picked by `sysctl hw.model`. Every tower model in
-`com_machineMap` (`PowerMac1,1` yosemite, `PowerMac3,1` sawtooth,
-`PowerMac3,5` quicksilver) has a real AGP graphics slot a user could have
+`com_machineMap` (`PowerMac1,1` the G3, `PowerMac3,1` the AGP G4,
+`PowerMac3,5` the 733 MHz G4) has a real AGP graphics slot a user could have
 populated differently than our bench unit. Issue #33 asked whether that is a
 real risk or a theoretical one.
 
@@ -29,8 +29,8 @@ spec pages, cross-checked per model):
 | 933 MHz | NVIDIA GeForce4 MX, 64 MB | NVIDIA GeForce4 Ti, 128 MB |
 | 1.0 GHz / 1.25 GHz | (GeForce4 MX or Ti pattern continues) | |
 
-**A Radeon 9000 Pro - what our own `quicksilver` bench unit has, and what
-`scripts/bundle/autoexec-quicksilver.cfg` is tuned around - was never a
+**A Radeon 9000 Pro - what our own the 733 MHz G4 bench unit has, and what
+`scripts/bundle/autoexec-g4-radeon9000.cfg` is tuned around - was never a
 factory or build-to-order option for `PowerMac3,5` at any speed grade.** Our
 bench unit's card is an aftermarket AGP upgrade, not representative of what
 a `PowerMac3,5` owner has by default. A real owner with the actual factory
@@ -61,7 +61,7 @@ rather than patch this ticket:
   whatever moves.
 
 Neither is undertaken speculatively. A code change here trades a known-safe
-default (the per-arch baseline, tuned to the weakest known GPU in that arch,
+default (per-arch baseline, tuned to the weakest known GPU in that arch,
 ADR 0007) for a guess about hardware nobody on this project has measured.
 **Above the floor, effects beat fps - but only when the cost is measured, not
 guessed**, and there is no bench unit here to measure against.
@@ -76,12 +76,12 @@ card differs from the one bench unit that model's overlay was tuned around.
 
 ## Consequences
 
-**Gained**: the risk is now measured for one machine (quicksilver, cleanly)
+**Gained**: the risk is now measured for one machine (733 MHz G4, cleanly)
 rather than inferred, and it is written down so nobody re-derives it from
 scratch or "fixes" it with an unbenched guess.
 
 **Lost**: nothing shipped changes. A `PowerMac3,5` owner with a stock Radeon
-7500 or GeForce4 Ti still gets `autoexec-quicksilver.cfg`'s Radeon-9000-Pro
+7500 or GeForce4 Ti still gets `autoexec-g4-radeon9000.cfg`'s Radeon-9000-Pro
 tuning regardless.
 
 **Open**: if a second physical `PowerMac3,5` or `PowerMac3,1` with a

@@ -71,4 +71,4 @@ keeps the QVM launch path clear of `dlopen` (ADR 0010).
 
 - **Never trust a prebuilt macOS library to run on Panther.** Rebuild it from
   source against the 10.3.9 SDK, or take QuakeSpasm's, which is already proven
-  on yosemite.
+  on the G3.

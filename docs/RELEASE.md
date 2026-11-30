@@ -7,13 +7,12 @@ The gate is `scripts/release-check.sh`. It refuses to pass until a human has
 confirmed the one thing that cannot be automated here.
 
 ```sh
-scripts/release-check.sh v0.6.4 mini-g4 yosemite mini-intel
+scripts/release-check.sh v0.6.4 <host> <host> <host>
 ```
 
 ## Why there is a manual step
 
-Nothing in this repo opens the app the way a person does. `bench.sh` runs the
-loose Mach-O; `safebench.sh`, `screenshot.sh` and `smoke-dmg.sh` all exec
+Nothing in this repo opens the app the way a person does. `safebench.sh`, `screenshot.sh` and `smoke-dmg.sh` all exec
 `ioquake3.app/Contents/MacOS/ioquake3` directly over ssh. They have to: a bench
 needs one ssh session that outlives the app, and `open <app>` over ssh loses the
 WindowServer session and dies instantly with `CFMessagePortCreateLocal failed`.
@@ -36,13 +35,15 @@ one.
    ADR 0005.
 4. **Gate.** `scripts/release-check.sh <version> <machines...>`, interactively.
 5. **Screenshots**, if the renderer changed: `scripts/screenshot.sh`.
-6. **Tag and publish.** Only the newest release is kept on GitHub.
+6. **Tag and publish.** `scripts/publish-release.sh <version>` prints the
+   plan (dry run); `--yes` uploads and prunes. Only the newest release per
+   stream (app `vX.Y.Z`, server `server-vX.Y.Z`) is kept on GitHub.
 
 ## What the gate checks
 
 | # | Check | Automated |
 |---|---|---|
-| 1 | the disk image exists | yes |
+| 1 | disk image exists | yes |
 | 2 | every slice present, no generic `ppc` member | yes |
 | 3 | no debug readouts left on in any shipped config | yes |
 | 4a | each machine has the expected version installed | yes |

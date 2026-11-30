@@ -1,51 +1,59 @@
 # scripts/ - the pipeline
 
-Build, deploy, bench and release tooling, adapted from the QuakeSpasm sister
-port. Contracts and gotchas are in [`CLAUDE.md`](CLAUDE.md); the decisions
-behind them are in [`../docs/adr/`](../docs/adr/).
+Build, deploy, bench and release tooling for this port. Contracts and gotchas
+are in [`CLAUDE.md`](CLAUDE.md); the decisions behind them are in
+[`../docs/adr/`](../docs/adr/).
 
 ## Pipeline
 
 ```
-build.sh <g3|g4|lion>                    # one slice on a claimed Intel mini -> build/ioquake3-<t>
-build-fat.sh                             # all three + lipo -> build/ioquake3-fat
-build-gamedylibs.sh                      # the 6 native game dylibs -> build/gamedylibs/
+build.sh <g3|g4|lion|i386>                 # one slice on a claimed Intel build host -> build/ioquake3-<t>
+build-fat.sh                             # four slices + arm64 if present, lipo -> build/ioquake3-fat
+build-gamedylibs.sh [arm64]              # the 6 native game dylibs (arm64: the 3 Apple Silicon ones, run locally) -> build/gamedylibs/
 make-app.sh                              # -> build/ioquake3.app
 make-dmg.sh [version]                    # -> dist/ioquake3-OldMac-<v>.dmg  (Tiger G4 only)
-deploy.sh <machine>                      # fat binary + app + cfg -> /Applications/Quake3/
-deploy-dmg.sh <machine> [version]        # install the DMG the way a user does
-smoke-dmg.sh <machine> [demo]            # does the installed app actually run
-distribute-data.sh <machine>             # baseq3 pk3s from mini-intel (~482M)
-safebench.sh <machine> <WxH> [demo] [+set ...]   # THE safe timedemo
-bench.sh <machine> <demo> <WxH> [runs]   # one timedemo -> benchmarks/results.csv
-parallel-bench.sh [--quick|--reset|--no-<machine> ...]
-bench-and-commit.sh "<phase>" [args...]  # clean-tree bench + commit
-screenshot.sh <machine> [demo] [count]   # -> docs/screenshots/
-lsregister-app.sh <machine>              # LaunchServices repair, see adr/0010
+deploy.sh <host>                         # fat binary + app + cfg -> /Applications/Quake3/
+deploy-dmg.sh <host> [version]           # install the DMG the way a user does
+smoke-dmg.sh <host> [demo]                  # does the installed app actually run
+distribute-data.sh <host>                # baseq3 pk3s from the data-source host (~482M)
+safebench.sh <host> <WxH> [demo] [+set ...]   # THE timedemo runner
+parallel-bench.sh [--quick|--reset|--no-<host>] <host>...   # safebench legs -> benchmarks/results.csv
+sweep.sh <host> [sweep-file]             # which cvar costs fps on ONE host (sweeps/*.txt); not a bench
+screenshot.sh <host>    [demo] [count]   # -> docs/screenshots/
+lsregister-app.sh <host>                 # LaunchServices repair, see adr/0010
 install-host-tools.sh [host ...]         # one-time reboot-recovery setup
-pick-build-host.sh [--status|--acquire L|--release H]
 build-server-linux.sh [--arch x86_64|aarch64]   # Linux dedicated server
 make-icon.py <source.png>                # -> MacOSX/ioquake3.icns, see adr/0014
 ```
 
-## Host matrix
+## Shims and helpers
 
-| Machine | CPU | GPU | macOS | Slice | Role |
-|---|---|---|---|---|---|
-| yosemite (also yosemite-tiger) | G3 449 MHz | Rage 128 16 MB | 10.3.9 / 10.4.11 | ppc750 | bench |
-| sawtooth | G4 500 MHz | GeForce2 MX 32 MB | Tiger 10.4.11 | ppc7400 | bench |
-| quicksilver | G4 733 MHz | Radeon 9000 Pro 64 MB | Tiger 10.4.11 | ppc7400 | bench, DMG fallback |
-| mini-g4 | G4 1.25 GHz | Radeon 9200 32 MB | Tiger 10.4.11 | ppc7400 | bench, DMG host |
-| imac-g5 | G5 2.0 GHz | Radeon 9600 128 MB | Leopard 10.5.8 | ppc7400 | bench |
-| mini-intel | Core 2 Duo 2.33 GHz | GMA 950 | Lion 10.7.5 | x86_64 | build, bench, data source |
-| mini-intel2 | Core 2 Duo | - | Lion 10.7.5 | - | build |
-| imac-2019 | i5-9600K | Radeon Pro 580X 8 GB | Sequoia 15.7 | x86_64 | modern reference |
+`pick-build-host.sh`, `pick-bench-host.sh`, `deploy-dmg.sh`, `smoke-dmg.sh`,
+`bench-evidence.sh`, `launch-game.sh` and `macho-archs.sh` (run as a command: prints the Mach-O slice names from header bytes, no `otool`; unknown slices print `cpuN/M`) are shims at a fixed path: each execs
+the build-host script at this repo's pin (`shared-scripts.pin`) through
+`shared.sh`, adding only the port files the pinned copy cannot find (`dmg-port.conf`,
+`bench-adapter.sh`). Edit the canonical script in old-mac-build-host, never the
+shim's target. `common.sh` (the one `SSH_OPTS`, `res_guard`, the `slice_flags` table), `claim-self.sh`
+(host lock) and `rsync-extra.sh` are sourced, not run.
 
-`yosemite` and `yosemite-tiger` are one Mac on two partitions, one OS at a time.
+## Bench tools
+
+`safebench.sh` is the one timedemo runner. `parallel-bench.sh` runs it on several
+hosts and appends `benchmarks/results.csv`. `sweep.sh` is for tuning one host's
+config: a file of cvar rows under `sweeps/`, measured against one baseline. A
+host in `fleet-hosts.sh --gpu rv351` runs only at its `--native` resolution;
+`res_guard` refuses anything else.
+
+## Hosts
+
+Scripts take a host alias as an argument; none name one. Which aliases exist,
+their roles and OS: `scripts/shared.sh fleet-hosts.sh [--cap C] [--role R]`
+and `docs/fleet-hosts.md` in old-mac-build-host. Specs and slice mapping:
+[`../docs/HARDWARE.md`](../docs/HARDWARE.md).
 
 ## bundle/
 
-`autoexec-<arch|machine>.cfg` - the per-arch baselines and per-machine overlays
+`autoexec-<arch|cpu-gpu class>.cfg` - the per-arch baselines and per-class overlays
 bundled into the app's `Resources/` (`../docs/adr/0007`). `Info.plist`, and
 `set-bundle-bit` plus its source (`../docs/adr/0014`).
 

@@ -16,7 +16,7 @@ scripts/make-dmg.sh [version]            # Tiger G4 ONLY, see hard rules
 scripts/deploy.sh <machine>              # fat binary + app + cfg -> /Applications/Quake3/
 scripts/deploy-dmg.sh <machine> [ver]    # install the DMG as a user would
 scripts/smoke-dmg.sh <machine>           # does the installed app actually run
-scripts/distribute-data.sh <machine>     # ship baseq3 pk3s from mini-intel
+scripts/distribute-data.sh <machine>     # ship baseq3 pk3s from the Lion mini
 scripts/build-server-linux.sh [--arch x86_64|aarch64]
 scripts/install-host-tools.sh <host>     # one-time reboot-recovery setup
 ```

@@ -22,7 +22,7 @@ tracked below as increments land.
 - Increment 1 (`d35fb252`): tr_bsp.c entity-parse early-stop (`c8c7bb1d`),
   cm_patch.c facets array size (`5e09f20c`), tr_image.c skin alloc both
   sites (`a5fbc1bf`), tr_image_png.c tRNS check (`fda03ee4`). Built fat,
-  smoke-tested on yosemite, 26.1 fps, no regression.
+  smoke-tested on the G3, 26.1 fps, no regression.
 - Increment 2 (`9d94ce5b`): shader-parser hardening (`eb73dcb7`,
   `3ec2b02d`, `eeeaf3f1`, `e5f54c58`), flare fixes (`00c1831e`,
   `d526eacd`), rail/lightning overflow check (`cc9072d0`). The
@@ -33,13 +33,13 @@ tracked below as increments land.
   resamplers are mono and our transfer uses `out_mask` not `%`). OpenAL
   cluster dropped as dead code, see above.
 - Increments 2+3 verified together: 5-slice fat rebuilt (lipo-asserted),
-  deployed to yosemite, safebench 800x600 demo four: 26.2 fps, crashlogs=0,
+  deployed to the G3, safebench 800x600 demo four: 26.2 fps, crashlogs=0,
   against the 26.1 pre-increment baseline. G4-class run via the Jenkins
   bench-quake3-mini-g4 job; result in the #17 comment trail.
 - Increment 4 (`4f1e8cb5`): files.c/cvar.c security cluster, all ten
   commits (six apply-clean, four hand-ported; the fs_game trio taken as
   its settled combined state, not piecemeal). Verified: fat rebuilt,
-  yosemite 26.1 fps crashlogs=0, mini-g4 75.0 via Jenkins, and the
+  the G3 26.1 fps crashlogs=0, the G4 mini 75.0 via Jenkins, and the
   fs_game gate tested in the REFUSING direction on this workstation
   (arm64 + x86_64 slices): '../evil' is refused at FS_Startup. Known
   limitation: an init-time ERR_DROP exited via segfault, pre-existing
@@ -48,26 +48,26 @@ tracked below as increments land.
 - Increment 6 (`40e10ce3`): seventeen ranked renderer fixes, 12 apply-clean
   and 5 hand-ported (command buffer keeps our SMP shape, libjpeg setjmp
   recovery, MD3/MDR bounds, grid2 guard, texCoords init; IQM hunks skipped,
-  our IQM predates them). Verified: yosemite 26.1 fps crashlogs=0, mini-g4
+  our IQM predates them). Verified: the G3 26.1 fps crashlogs=0, the G4 mini
   77.6/78.2/77.7 (within the increment-5 band), screenshots vs baseline
   identical apart from random gib scatter.
 - Increment 5 (`4c29d38e`): nine client/net fixes (91194bfc+ac621642
   snapshot/parse-entities unification including the server side, a18ae32a,
   ebac005c, 0853c85e, 63e6c82f, 8a50e2aa, e9436abf, 3ad427c6). Upstream
   91194bfc carried a stray "gedit" at cl_parse.c:1, dropped. Verified with
-  the #36 fix in one build: yosemite 26.1 fps crashlogs=0, mini-g4 via
+  the #36 fix in one build: the G3 26.1 fps crashlogs=0, the G4 mini via
   Jenkins, refusal path on the bundled app reaches the error dialog.
 - Increment 7 (`33e83a11`): float-precision time-math cluster (`30fdd88c`,
   `59b1262b`, `6f0736ce`). shaderTime, floatTime, clampTime, timeOffset
   widened to double; WAVEVALUE, turbulent, and rotate use int64_t;
-  animated-image index wrap loop. Verified: yosemite 26.0 fps (runs 1&2
-  26.0 vs baseline 26.1), mini-g4 77.7 fps (median of 2&3 77.7 vs baseline
+  animated-image index wrap loop. Verified: the G3 26.0 fps (runs 1&2
+  26.0 vs baseline 26.1), the G4 mini 77.7 fps (median of 2&3 77.7 vs baseline
   77.6-78.2), 6 in-demo screenshots matching baseline. Zero performance or
   visual regression.
 - Increment 9 (`750a15c8`): filesystem crash cluster, six commits
   (`67d9ecd0`, `90c98c90`, `c7500bb2`, `4ea0eebf`, `26780805`, `c755d75a`).
-  Verified: 5-slice fat rebuilt, lipo-asserted, yosemite-tiger (G3, Tiger)
-  30.5 fps crashlogs=0 (band 29.85-30.6), mini-g4 79.7 fps crashlogs=0
+  Verified: 5-slice fat rebuilt, lipo-asserted, a G3 (Tiger) (G3, Tiger)
+  30.5 fps crashlogs=0 (band 29.85-30.6), the G4 mini 79.7 fps crashlogs=0
   (band 77.6-80.0) - no regression, as expected from six error-path fixes.
 - Increment 8 (`cc0b3e68`): msg/huffman/patch/info cluster (`d2b1d124`,
   `1e309787`, `3a702ded`, `9f294ce5`, `b4ad5a84`, `7e2aa2c6`, `ee2541ef`,
@@ -76,8 +76,8 @@ tracked below as increments land.
   bounds in Huffman receiver/transmitter, q3msgboom fix in string reading,
   MSG_ReadDeltaKey mask fix, CM_AddFacetBevels / CM_EdgePlaneNum guards,
   Q_IsColorString signedness guard, Info_ key handling, Q_rand unsigned
-  wrapping math. Verified: yosemite 26.0-26.2 fps (runs 1&2 25.8/26.2),
-  mini-g4 78.3 fps (median of 2&3 78.0/78.6), screenshots match baseline.
+  wrapping math. Verified: the G3 26.0-26.2 fps (runs 1&2 25.8/26.2),
+  the G4 mini 78.3 fps (median of 2&3 78.0/78.6), screenshots match baseline.
 
 ## Method
 

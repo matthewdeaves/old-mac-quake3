@@ -1,8 +1,8 @@
-# 20. imac-2019 is not a build host yet
+# 20. the 2019 iMac is not a build host yet
 
-Recorded decision: `imac-2019` is not wired into `scripts/build.sh` or `scripts/build-fat.sh` today, for either the PPC or the Intel slices.
+Recorded decision: the 2019 iMac is not wired into `scripts/build.sh` or `scripts/build-fat.sh` today, for either the PPC or the Intel slices.
 Record status: accepted, PPC (g3/g4) superseded 2026-08-29 - see Follow-up 7. i386/lion. Date: 2026-08-28.
-Sections: Context, Investigation, Follow-up: the missing-`-isysroot` theory, tested and ruled out, Follow-up 2: likely actual root cause, from old-mac-build-host (not independently re-verified here), Follow-up 3: a separate PPC compile blocker, from old-mac-build-host (not independently re-verified here), Follow-up 4: real g4 source build attempted, one blocker cleared, a new one found, Follow-up 5: the AltiVec gap has a real root cause, and a real second layer under it, Follow-up 6: the definitive answer - a real, full build.sh attempt, all targets, Decision, Consequences, Follow-up 7: g3 and g4 now build and link clean end-to-end via imac-2019 (2026-08-29), Follow-up 8: a specific reason not to skip the real-hardware step above (2026-09-03).
+Sections: Context, Investigation, Follow-up: the missing-`-isysroot` theory, tested and ruled out, Follow-up 2: likely actual root cause, from old-mac-build-host (not independently re-verified here), Follow-up 3: a separate PPC compile blocker, from old-mac-build-host (not independently re-verified here), Follow-up 4: real g4 source build attempted, one blocker cleared, a new one found, Follow-up 5: the AltiVec gap has a real root cause, and a real second layer under it, Follow-up 6: the definitive answer - a real, full build.sh attempt, all targets, Decision, Consequences, Follow-up 7: g3 and g4 now build and link clean end-to-end via the 2019 iMac (2026-08-29), Follow-up 8: a specific reason not to skip the real-hardware step above (2026-09-03).
 
 Date: 2026-08-28
 Status: accepted, PPC (g3/g4) superseded 2026-08-29 - see Follow-up 7. i386/lion
@@ -10,7 +10,7 @@ still an open negative result; revisit only with new evidence.
 
 ## Context
 
-Issue #39, raised as a relayed claim from a peer session: "imac-2019 has a
+Issue #39, raised as a relayed claim from a peer session: "the 2019 iMac has a
 real PPC cross-compiler (GCC14) but only appears in this repo's scripts as a
 deploy/bench target, not a build host - alephone's `build.sh`/
 `build-deps-ppc.sh` is a working reference for the pattern." Filed, then
@@ -18,30 +18,30 @@ picked up on a direct user instruction to stop treating the investigation as
 blocked and actually get it working.
 
 Two claims needed checking before touching `scripts/build.sh`, which today
-only knows `mini-intel`/`mini-intel2` (Lion 10.7.5, `gcc-4.0` + the 10.3.9
+only knows the Lion mini/the second Lion mini (Lion 10.7.5, `gcc-4.0` + the 10.3.9
 SDK) as build hosts.
 
 ## Investigation
 
-**Claim 1: alephone uses imac-2019 as a build host.** Checked against
+**Claim 1: alephone uses the 2019 iMac as a build host.** Checked against
 alephone's own source (`~/Documents/alephone`, read-only). False. Its
 `build.sh` calls `pick-build-host.sh --acquire` with no explicit host, which
 only ever resolves against the default `BUILD_HOSTS` list
-(`mini-intel mini-intel2`) - identical to ours. Its own copy of
+(`the Lion mini the second Lion mini`) - identical to ours. Its own copy of
 `pick-build-host.sh` hard-rejects any host whose `sw_vers` isn't `10.7*`
-(`classify()`, the same "wrong-os" guard added for `mini-sl`), and that guard
+(`classify()`, the same "wrong-os" guard added for the Snow Leopard mini), and that guard
 is not overridable via a `BUILD_HOSTS=` env override - confirmed by trying it
-against both alephone's copy and ours. `imac-2019` appears in alephone's tree
+against both alephone's copy and ours. the 2019 iMac appears in alephone's tree
 exactly three times, all in `pick-bench-host.sh`'s `BENCH_HOSTS` or comments,
-never in a build script. What is real: `mini-intel` and `imac-2019` both log
-in as user `mini`, and both carry `/Users/mini/gcc14-ppc` - the toolchain
+never in a build script. What is real: the Lion mini and the 2019 iMac both log
+in as the build user, and both carry `~/gcc14-ppc` - the toolchain
 exists in more than one place, but nothing anywhere, alephone included, ever
-selects `imac-2019` specifically to compile on.
+selects the 2019 iMac specifically to compile on.
 
-**Claim 2 (the real question underneath): could `imac-2019` build our g3/g4
+**Claim 2 (real question underneath): could the 2019 iMac build our g3/g4
 or lion/i386 slices at all, safely?** Tested directly, two ways.
 
-*PPC:* `powerpc-apple-darwin8-gcc -arch ppc7400 -mcpu=7400 ...` on `imac-2019`
+*PPC:* `powerpc-apple-darwin8-gcc -arch ppc7400 -mcpu=7400 ...` on the 2019 iMac
 returns `error: this compiler does not support 'ppc7400'`. This GCC14 build
 does not implement Apple's multi-subtype `-arch` flag the way our `gcc-4.0`
 does; using it would need a real port of `scripts/build.sh`'s `CPUFLAGS` to
@@ -51,11 +51,11 @@ toolchain. Not pursued further - two real, independent gaps, not something to
 paper over same-day.
 
 *Intel (lion/x86_64), no cross-compiler needed at all:*
-`BUILD_HOST=imac-2019 BUILD_HOST_PRECLAIMED=1 scripts/build.sh lion` (bypassing
+`BUILD_HOST=the 2019 iMac BUILD_HOST_PRECLAIMED=1 scripts/build.sh lion` (bypassing
 the picker's OS-only restriction by hand, since the restriction is about the
 *build-lock candidate list*, not about whether the host can actually build)
-compiled clean with `imac-2019`'s own clang. Correct `x86_64` subtype, correct
-`LC_VERSION_MIN_MACOSX 10.6`. Copied the result to `mini-intel2` (real Lion
+compiled clean with the 2019 iMac's own clang. Correct `x86_64` subtype, correct
+`LC_VERSION_MIN_MACOSX 10.6`. Copied the result to the second Lion mini (real Lion
 10.7.5 hardware, not a simulation) and ran it directly against real game data:
 **`Segmentation fault: 11`, immediately, no output at all.** Full mechanism
 and the `otool -L`/`otool -l` evidence: `MISTAKES.md`, "A correct
@@ -65,18 +65,18 @@ and the `otool -L`/`otool -l` evidence: `MISTAKES.md`, "A correct
 
 A peer session proposed a specific mechanism for the Intel crash above: the
 `lion` case's `SDK=` is empty, so nothing ever passes `-isysroot` - on
-`mini-intel` that naturally falls through to Lion's own real system libs (it
-*is* the OS), but on `imac-2019` the same empty `-isysroot` silently defaults
+the Lion mini that naturally falls through to Lion's own real system libs (it
+*is* the OS), but on the 2019 iMac the same empty `-isysroot` silently defaults
 to Sequoia's own SDK, baking in modern library version records that crash
 Lion's dyld. They staged a real, period-correct `MacOSX10.7.sdk` (from an
 actual Xcode-for-Lion installer, dated 2012) at `~/SDKs/MacOSX10.7.sdk` on
-`imac-2019` and reported their own compile/link/run test passing with it.
+the 2019 iMac and reported their own compile/link/run test passing with it.
 
-Tested directly rather than adopted: rebuilt the `lion` slice on `imac-2019`
-with `-isysroot /Users/mini/SDKs/MacOSX10.7.sdk` added. Confirmed the fix
+Tested directly rather than adopted: rebuilt the `lion` slice on the 2019 iMac
+with `-isysroot ~/SDKs/MacOSX10.7.sdk` added. Confirmed the fix
 actually took - `otool -l` on the new binary shows `sdk 10.6` (was `sdk 15.5`
-before). Ran the result on **two** real machines: `mini-sl` (Snow Leopard
-10.6.8) and **`mini-intel2` (Lion 10.7.5, the exact OS the staged SDK
+before). Ran the result on **two** real machines: the Snow Leopard mini (Snow Leopard
+10.6.8) and **the second Lion mini (Lion 10.7.5, the exact OS the staged SDK
 matches)**. Both: `Segmentation fault: 11`, immediately, same as before.
 `DYLD_PRINT_LIBRARIES=1 DYLD_PRINT_APIS=1` produced no output before the
 crash, and no crash report was ever written - the failure is early enough
@@ -92,7 +92,7 @@ chasing a third hypothesis same-day.
 ## Follow-up 2: likely actual root cause, from old-mac-build-host (not independently re-verified here)
 
 `old-mac-build-host` picked up the "dies before dyld tracing engages" clue
-and reports `otool -l` on an `imac-2019`-built binary shows `LC_MAIN` as the
+and reports `otool -l` on the 2019 iMac-built binary shows `LC_MAIN` as the
 entry-point load command, even with `-mmacosx-version-min=10.6` explicitly
 set. `LC_MAIN` was introduced in Mountain Lion (10.8); Snow Leopard and
 Lion's kernel/dyld only understand the older `LC_UNIXTHREAD`. If accurate,
@@ -102,10 +102,10 @@ entry-point load command the *linker* emits, which would explain why the
 modern `ld64` can still be told to emit `LC_UNIXTHREAD` for an old target is
 open; `old-mac-build-host` was not finding an obvious flag for it as of this
 writing. Recorded here as reported, not independently re-run against a fresh
-binary by this session (the test binaries from the two follow-ups above were
+binary by this session (test binaries from the two follow-ups above were
 already deleted as part of cleanup) - flagged as peer-reported pending this
 session's own recheck, per this repo's own claim-hygiene norms. If true in
-general, it is a harder blocker than an `imac-2019`-specific quirk: it would
+general, it is a harder blocker than the 2019 iMac-specific quirk: it would
 mean current-generation `ld64` cannot produce Snow-Leopard/Lion-runnable
 binaries at all, for any host, which is a fact worth having plainly rather
 than continuing to treat as an open toolchain-config question.
@@ -139,7 +139,7 @@ with `-mmacosx-version-min=10.3` (this project's actual requirement, since
 G5-Panther shares the ppc7400 slice - not previously tested by them).
 
 Then attempted a real build, not a synthetic header test: synced current
-source to `imac-2019` and ran the actual `g4` slice through `make` with
+source to the 2019 iMac and ran the actual `g4` slice through `make` with
 this project's real build flags (`BUILD_CLIENT=1`, etc.) plus the
 workaround include list. Genuine progress - it got past `include-fixed`
 entirely and compiled real engine source (`snd_wavelet.c` and others, warts
@@ -217,10 +217,10 @@ mechanism now fully understood rather than guessed at.
 
 ## Follow-up 6: the definitive answer - a real, full build.sh attempt, all targets
 
-User asked directly: can `imac-2019` build every slice this repo ships,
+User asked directly: cthe 2019 iMac build every slice this repo ships,
 right now. Answered for real rather than by extrapolation from header
 tests: applied the Follow-up 5 `__GNUC__` fix, made `build.sh` host-aware
-for `BUILD_HOST=imac-2019` (GCC14 toolchain path, `~/SDKs` instead of the
+for `BUILD_HOST=the 2019 iMac` (GCC14 toolchain path, `~/SDKs` instead of the
 non-existent `/Developer/SDKs` - confirmed absent, sealed system volume,
 not a permissions gap - and `-Wl,-ld_classic` for `lion`/`i386` per
 Follow-up 2's fix), all on `scratch/imac-2019-altivec-fix` (pushed, never
@@ -233,7 +233,7 @@ release was built there).
 `LC_MAIN`) with `-Wl,-ld_classic` in place - the fix that was only
 minimally tested before now produces the right result on a real build of
 this project's own source, not a `hi.c`. Not hardware-verified this pass -
-every Lion-class box (`mini-intel`, `mini-intel2`, `mini-sl`) was busy with
+every Lion-class box (the Lion mini, the second Lion mini, the Snow Leopard mini) was busy with
 other sessions' real work throughout.
 
 **g3 (ppc750)**: no, new blocker. Build-host's "g3 doesn't need the
@@ -275,12 +275,12 @@ command and is the closest to usable, pending a real hardware pass. The
 other three (`g3`, `g4`, `i386`) each fail on a distinct, real, verified
 blocker - two are toolchain/SDK defects with no known fix yet, not
 something a flag change resolves. Cleaned up all build artifacts on
-`imac-2019` and released the lock; nothing here touched `master` or the
+the 2019 iMac and released the lock; nothing here touched `master` or the
 already-published release.
 
 ## Decision
 
-**`imac-2019` is not wired into `scripts/build.sh` or `scripts/build-fat.sh`
+**the 2019 iMac is not wired into `scripts/build.sh` or `scripts/build-fat.sh`
 today, for either the PPC or the Intel slices.** The relayed claim that
 motivated this ticket did not hold up against the reference it cited, and the
 independently-real question underneath it - could this host build our slices
@@ -291,14 +291,14 @@ that make it untestable yet.
 This is a negative result, not a "not now": the Intel failure is a real
 segfault on real hardware, not a missing feature. Revisiting it needs new
 evidence, not just PPC's gaps closing - specifically, either a matching-era
-SDK on `imac-2019` to compile against instead of Sequoia's own, or some other
+SDK on the 2019 iMac to compile against instead of Sequoia's own, or some other
 concrete reason to expect a different result, followed by the same
 real-hardware test this ADR already ran once.
 
 ## Consequences
 
 **Gained**: a settled answer, backed by a real build and a real crash, rather
-than an unverified claim sitting in the tracker. `mini-intel`/`mini-intel2`
+than an unverified claim sitting in the tracker. the Lion mini/the second Lion mini
 stay the only build hosts; nothing about today's release build changed - this
 was a scratch investigation, never touched `build/ioquake3-fat` or the staged
 DMG.
@@ -310,10 +310,10 @@ DMG.
 above. What is still untried: root-causing the actual early-crash mechanism
 (a `DYLD_PRINT_LIBRARIES`/crash-report trace that produces nothing suggests
 something before or during dyld's own startup, not a straightforward missing
-symbol), and comparing against exactly what `mini-intel`/`mini-intel2` do
+symbol), and comparing against exactly what the Lion mini/the second Lion mini do
 differently at the toolchain level, not just the SDK level.
 
-## Follow-up 7: g3 and g4 now build and link clean end-to-end via imac-2019 (2026-08-29)
+## Follow-up 7: g3 and g4 now build and link clean end-to-end via the 2019 iMac (2026-08-29)
 
 New evidence this ADR's own reopening criteria asked for: old-mac-quakespasm#37
 independently proved the same GCC14/imac-2019 path end-to-end for their port
@@ -323,7 +323,7 @@ recipe transfers - same SDK, same toolchain, same class of header/runtime
 gaps - so it was worth a real retry here rather than treating Follow-up 6's
 "not today" as final without retesting against new tooling.
 
-Wired an opt-in `BUILD_HOST=imac-2019` path into `scripts/build.sh`'s `g3`
+Wired an opt-in `BUILD_HOST=the 2019 iMac` path into `scripts/build.sh`'s `g3`
 and `g4` cases (Apple-toolchain path unchanged and still the default -
 nothing here alters an unpinned `build.sh`/`build-fat.sh` run). Three real,
 new blockers found and fixed on top of what quakespasm's recipe already
@@ -349,14 +349,14 @@ information for this port specifically:
    path only), no source change.
 
 Verified, not just compiled: `lipo -info` confirms `ppc750` on the g3
-output and `ppc7400` on g4, both via `BUILD_HOST=imac-2019
+output and `ppc7400` on g4, both via `BUILD_HOST=the 2019 iMac
 scripts/build.sh <g3|g4>`. Also regression-built g4 on the real production
-toolchain (`mini-intel`, Apple gcc-4.0.1) after all seven source changes -
+toolchain (the Lion mini, Apple gcc-4.0.1) after all seven source changes -
 clean, unaffected, exactly as expected (`__GNUC__ >= 5` is false there, so
 every changed guard takes its original, unchanged branch).
 
 pick-build-host.sh's OS check (`classify()`) was hardcoded to accept only
-`10.7*`, so even an explicit `--acquire-host imac-2019` was refused as
+`10.7*`, so even an explicit `--acquire-host the 2019 iMac` was refused as
 wrong-os regardless of `BUILD_HOSTS`. Routed around it this session via
 `pick-bench-host.sh --run` + `BUILD_HOST_PRECLAIMED=1`; build-host has since
 synced a host-aware fix (buildhost#48, `expect_os()`), so that workaround
@@ -365,8 +365,8 @@ should no longer be needed.
 **Not done here**: no real-hardware timedemo/launch proof of a GCC14-built
 binary (compile+link success is not the same claim - same caveat
 quakespasm's own writeup flagged for their port), and no build-time
-comparison against `mini-intel` to say whether imac-2019 is actually
-faster. i386/lion on imac-2019 (Follow-up 6's other two negative results)
+comparison against the Lion mini to say whether the 2019 iMac is actually
+faster. i386/lion on the 2019 iMac (Follow-up 6's other two negative results)
 not retried - unrelated toolchain, no new evidence for those two. Whether
 to actually flip `build.sh`'s default BUILD_HOST, or wire this into
 `build-fat.sh`, is a separate decision from "can it build" - not made here.
@@ -381,7 +381,7 @@ at `-O0`. Compile+link success said nothing about it; only running the
 result on real hardware did.
 
 This repo has exactly that same untested gap, flagged and left open by
-Follow-up 7 above: g3/g4 compile and link clean via GCC14/`imac-2019`, but
+Follow-up 7 above: g3/g4 compile and link clean via GCC14/the 2019 iMac, but
 have never actually run on real G3/G4/G5 hardware. Checked, not assumed:
 both `CPUFLAGS` in `scripts/build.sh`'s GCC14 branches (g3 `-mcpu=750`, g4
 `-mcpu=7400`) carry `-O3`, copied over unexamined from the existing
@@ -403,7 +403,7 @@ quake2's finding, test `-O3` against `-O0` explicitly, on real G3/G4/G5
 hardware, before trusting this toolchain's output for anything beyond a
 compile-time smoke check.
 
-**Update 2026-09-03, relayed from quake2:** they since tested g3/`yosemite`
+**Update 2026-09-03, relayed from quake2:** they since tested g3/the G3
 (real hardware) at default flags (`-O2`/`-O3`) - clean, no crash through
 filesystem/config/sound init. Combined with their `-mcpu=970` crash, the
 bug now looks narrower than "GCC14's whole powerpc-apple-darwin8 backend at

@@ -20,7 +20,7 @@ build/deploy/bench mechanics, it does not reinvent them.
 - `benchmarks/results.csv` - your baseline.
 - `scripts/bundle/autoexec-*.cfg` - each machine's shipped config.
 
-## Non-negotiable rules
+## Rules
 
 1. **cvar-first, one fat binary.** Every machine-specific knob is a cvar in
    `scripts/bundle/autoexec-<arch|machine>.cfg`, never hardcoded. Drop to code
@@ -61,11 +61,11 @@ build/deploy/bench mechanics, it does not reinvent them.
 
 | Class | GPU envelope | Bound by | Best levers |
 |---|---|---|---|
-| **G3** (yosemite) | Rage 128, 16 MB, **no S3TC, no AltiVec, no multitexture combiners**, GL 1.2, fixed-function | GPU fill plus the ATI driver (proven) | 16-bit textures/framebuffer, resolution, `r_subdivisions`, **`s_sdlSpeed`**. Config only - compiler flags proven useless. |
-| **G4** (sawtooth GeForce2 MX / quicksilver Radeon 9000 / mini-g4 Radeon 9200) | AltiVec CPU, S3TC, 32-64 MB, register combiners, no GLSL | **differs per machine**: quicksilver is CPU/geometry-bound with fill headroom; mini-g4 is fill-rate bound with none | quicksilver: aniso and trilinear are free (both shipped, class exhausted). mini-g4: bandwidth levers measured zero; only overdraw or code wins remain. |
-| **Intel-Lion** (mini-intel GMA 950) | GL 1.4, no GLSL, weak fill, **strong 2-core CPU** | fill at native 1080p | 16-bit framebuffer, S3TC, vsync (done), possibly `r_smp` (gate and test). |
-| **G5** (imac-g5 Radeon 9600) | DX9-class, S3TC, aniso, AltiVec | GPU at native res, ~60 fps ceiling when maxed | 2x FSAA shipped; the headroom is now spent, so everything left is a trade. |
-| **Modern** (imac-2019 Sequoia) | huge | never the target | reference only - separates CPU-bound from GPU-bound effects. |
+| **G3** (G3) | Rage 128, 16 MB, **no S3TC, no AltiVec, no multitexture combiners**, GL 1.2, fixed-function | GPU fill plus the ATI driver (proven) | 16-bit textures/framebuffer, resolution, `r_subdivisions`, **`s_sdlSpeed`**. Config only - compiler flags proven useless. |
+| **G4** (AGP G4 GeForce2 MX / 733 MHz G4 Radeon 9000 / G4 mini Radeon 9200) | AltiVec CPU, S3TC, 32-64 MB, register combiners, no GLSL | **differs per machine**: the 733 MHz G4 is CPU/geometry-bound with fill headroom; the G4 mini is fill-rate bound with none | 733 MHz G4: aniso and trilinear are free (both shipped, class exhausted). the G4 mini: bandwidth levers measured zero; only overdraw or code wins remain. |
+| **Intel-Lion** (Lion mini GMA 950) | GL 1.4, no GLSL, weak fill, **strong 2-core CPU** | fill at native 1080p | 16-bit framebuffer, S3TC, vsync (done), possibly `r_smp` (gate and test). |
+| **G5** (G5 iMac Radeon 9600) | DX9-class, S3TC, aniso, AltiVec | GPU at native res, ~60 fps ceiling when maxed | 2x FSAA shipped; the headroom is now spent, so everything left is a trade. |
+| **Modern** (2019 iMac Sequoia) | huge | never the target | reference only - separates CPU-bound from GPU-bound effects. |
 
 Startup `qconsole.log` prints `GL_RENDERER` and the extension list. **Read it
 before enabling a code path for a GPU.**
@@ -87,7 +87,7 @@ Expose every new behaviour as a cvar.
 
 **Already rejected on measurement - do not propose these again:** ARB VBO
 submission, wider AltiVec, bot-skin pre-caching, PPC compiler flags, 4x FSAA on
-the Radeon 9600, texture-bandwidth levers on mini-g4. All are in
+the Radeon 9600, texture-bandwidth levers on the G4 mini. All are in
 `docs/PROFILING.md` with numbers.
 
 ## Toolbox
@@ -98,7 +98,7 @@ cross-build with `build-fat.sh`. There is no `lipo` here - it runs on the mini.
 
 **On the Macs:** `/usr/bin/sample` (Panther through Lion, no Xcode) - build a
 `NO_STRIP=1` slice, trigger on the load-complete log line, sample the render
-thread; full recipe in `docs/PROFILING.md`. On mini-intel with Lion's Xcode:
+thread; full recipe in `docs/PROFILING.md`. On the Lion mini with Lion's Xcode:
 Instruments (Time Profiler, System Trace), OpenGL Driver Monitor / OpenGL
 Profiler, `otool -tV` to verify codegen, `atos`, `gcc -pg`/gprof. CHUD/Shark on
 Tiger and Leopard if present.

@@ -1,39 +1,19 @@
 #!/usr/bin/env bash
 #
-# safebench.sh <machine> <WxH> [demo] [extra +set cvars] — SAFE timedemo.
+# safebench.sh <host> <WxH> [demo] [extra +set cvars] — SAFE timedemo.
 #
 # Runs one fullscreen timedemo on a bench machine over ssh and prints its fps,
 # launching AND cleanly shutting the engine down before it returns — you should
 # never have to quit the game by hand.
 #
-# The hard-won shape of this (see docs/adr/0009 and MISTAKES.md):
-#
-#   * ONE ssh session does everything. The engine is BACKGROUNDED (&) but the
-#     same session then stays alive polling the log — this is load-bearing. An
-#     app whose launching ssh RETURNS immediately loses its Mach bootstrap /
-#     WindowServer session and dies with "CFMessagePortCreateLocal failed"
-#     before it can even open the display. Keeping the session open (the poll
-#     loop) is what lets it render. (This is exactly how the QuakeSpasm port
-#     benches.)
-#   * NATIVE res only. Pass the machine's native desktop res so fullscreen is a
-#     same-mode set (no real mode switch) — the only safe fullscreen on the old
-#     Rage 128 / GeForce2 GPUs, which corrupt their LUT on a hard-killed switch.
-#   * Clean shutdown via the ENGINE quitting ITSELF: `+set nextdemo quit`. When a
-#     timedemo finishes, CL_DemoCompleted() prints the fps line then runs the
-#     `nextdemo` cvar as a command (cl_main.c) — so the engine executes `quit` and
-#     exits the NORMAL way: SDL restores the display, the pid file is removed, no
-#     signal is ever sent. This is the whole game — KILLing a fullscreen ioquake3
-#     wedges it in uninterruptible GPU-driver exit (hangs the display until a hard
-#     reset). We therefore only TERM/KILL as a LAST-RESORT backstop if self-quit
-#     never happens, and NEVER `wait` on the pid.
-#   * killall -0 (not `ps | grep`) for existence checks — killall matches the
-#     process NAME (ioquake3), so it never false-matches our own shell's argv.
-#   * Stale pid file cleanup. Any un-clean prior exit (SIGKILL/SIGPIPE/wedge)
-#     leaves ~/Library/Application Support/Quake3/ioq3.pid; the next launch then
-#     pops a modal "Abnormal Exit — safe video settings?" dialog (common.c) that
-#     BLOCKS forever headless. We rm it before every launch.
-#   * The remote block is SELF-BOUNDING (its own poll counter) so a stuck run
-#     can't orphan a remote shell even if the host-side `timeout` backstop fires.
+# Shape, and why (docs/adr/0009, MISTAKES.md):
+#   * One ssh session does everything: the engine is backgrounded but the same
+#     session keeps polling the log, or the app loses its WindowServer session.
+#   * Native resolution only (res_guard in common.sh enforces it on rv351 hosts).
+#   * The engine quits itself (+set nextdemo quit); TERM/KILL is a last-resort
+#     backstop, never `wait` on the pid: killing a fullscreen engine wedges the GPU.
+#   * Existence checks use killall -0; a stale ioq3.pid is removed before launch.
+#   * The remote block bounds itself, so a stuck run cannot orphan a remote shell.
 #
 # Prints: "[machine WxH] <N> frames <S> seconds <F> fps ...".
 #
@@ -46,49 +26,31 @@
 # hw.model, the GL renderer, the mode and the effective r_/cg_ cvars are
 # printed as "CFG:" lines (the "Applying bundled config" lines print before the
 # logfile opens, so they are not in qconsole.log). timedemo ignores com_maxfps,
-# but NOT vsync: a cfg that sets r_swapInterval 1 (autoexec-mini-intel does)
+# but NOT vsync: a cfg that sets r_swapInterval 1 (autoexec-x86-gma950 does)
 # benches vsync-quantised, which is what its players get. Check the printed
 # r_swapInterval before comparing classes.
 set -uo pipefail
-M="${1:?usage: safebench.sh <machine> <WxH> [demo] [extra +set...]}"
+M="${1:?usage: safebench.sh <host> <WxH> [demo] [extra +set...]}"
 
-# Claim this machine for the whole run, exactly as bench.sh:42-46 does.
-#
-# This was missing, and safebench is the script CLAUDE.md points at as THE safe
-# timedemo, so it was the most-used way to drive a bench machine without
-# claiming it. Caught on 2026-08-22 when the picker showed yosemite busy with
-# two processes, no lock and no owner, during a run of this script.
-#
-# Re-exec under the picker rather than acquire-here-and-trap: this script sets
-# its own EXIT-adjacent handling, and bash traps REPLACE rather than compose, so
-# a release trap installed here could be silently discarded and leave the
-# machine claimed until the stale reclaim. `--run` makes the lock a property of
-# the INVOCATION, so it is released however this exits.
-#
-# RETRO_BENCH_LOCK guards against the re-exec recursing. BENCH_NO_LOCK=1 skips
-# the lock, for debugging the picker itself. It is not a way to get past a
-# machine someone else is using.
-_PICK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pick-bench-host.sh"
-# Compare RETRO_BENCH_LOCK to THIS script's target rather than merely testing
-# that it is set. pick-bench-host.sh --run now exports it naming the claimed
-# host, so a bare -z test would make this script skip its own claim whenever it
-# runs inside any other claim, including one on a DIFFERENT machine. Same-host
-# still skips, which is the reentrancy this guard is for.
-if [ "${RETRO_BENCH_LOCK:-}" != "$M" ] && [ "${BENCH_NO_LOCK:-0}" != 1 ] && [ -x "$_PICK" ]; then
-	export RETRO_BENCH_LOCK="$M"
-	exec "$_PICK" --run "$M" "safebench" -- "$0" "$@"
-fi
+# Hold the host lock for the whole run (see claim-self.sh).
+# shellcheck source=claim-self.sh
+. "$(dirname "${BASH_SOURCE[0]}")/claim-self.sh"
+claim_self "$M" "safebench" "$0" "$@"
 
 RES="${2:?need WxH}"; W=${RES%x*}; H=${RES#*x}
+# A malformed WxH (e.g. a run count in its place) would time a 3x3 render.
+case "$RES" in
+  [0-9]*x[0-9]*) ;;
+  *) echo "safebench.sh: resolution must be WxH (e.g. 1024x768), got '$RES'" >&2; exit 2 ;;
+esac
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+res_guard "$M" "$RES"
 DEMO="${3:-four}"
 EXTRA="${4:-}"
 AUTOCFG="${AUTOCONFIG:-0}"; [ "$AUTOCFG" = 1 ] || AUTOCFG=0
-# shellcheck disable=SC2088
-# tilde stays unexpanded on purpose: it must
-# resolve on the REMOTE host's home, not this workstation's. See ci.yml.
 RDIR='/Applications/Quake3'
 PIDF='$HOME/Library/Application Support/Quake3/ioq3.pid'
-SSHO="-o ConnectTimeout=10 -o ServerAliveInterval=5 -o ServerAliveCountMax=3"
 DEADLINE=${SAFEBENCH_TIMEOUT:-260}          # per-run wall-clock budget (seconds)
 
 # REFUSE A COMMAND LINE THE ENGINE WILL SILENTLY TRUNCATE.
@@ -108,7 +70,7 @@ DEADLINE=${SAFEBENCH_TIMEOUT:-260}          # per-run wall-clock budget (seconds
 # renders the main menu, and sits there fullscreen until the deadline kills it.
 # safebench then reports NO-FPS-LINE, which is indistinguishable from a crash.
 #
-# Measured 2026-08-23 on yosemite: a 26-group EXTRA pinning the G3 profile for
+# Measured 2026-08-23 on the G3: a 26-group EXTRA pinning the G3 profile for
 # issue #15 produced exactly that. The log stopped after "--- Common
 # Initialization Complete ---", the engine held the machine for six minutes
 # doing nothing, and the run had to be TERMed by hand. Nothing in the output
@@ -129,8 +91,8 @@ if [ "$_TOTAL_PLUS" -gt 31 ]; then
   exit 4
 fi
 
-reachable() { ssh $SSHO "$M" 'true' 2>/dev/null; }
-boottime()  { ssh $SSHO "$M" 'sysctl -n kern.boottime' 2>/dev/null; }
+reachable() { ssh "${SSH_OPTS[@]}" "$M" 'true' 2>/dev/null; }
+boottime()  { ssh "${SSH_OPTS[@]}" "$M" 'sysctl -n kern.boottime' 2>/dev/null; }
 # Reboot and VERIFY it actually cycles — qsreboot.sh's Finder fallback can report
 # a false success without the machine ever going down, so we confirm it drops off
 # the network and returns rather than trusting the exit code. Reachability alone
@@ -140,7 +102,7 @@ boottime()  { ssh $SSHO "$M" 'sysctl -n kern.boottime' 2>/dev/null; }
 # delivered — a host that was merely stalled (sshd/network hiccup) and
 # self-recovers within the 240s window prints the same "back up" a real
 # power-cycle would. quake3#69, 2026-09-27: this genuinely happened —
-# safebench printed REBOOTING/"back up" for imac-g5, but kern.boottime
+# safebench printed REBOOTING/"back up" for a G5, but kern.boottime
 # (captured before the run, compared after) was byte-identical, proving no
 # reboot occurred. $BOOT_BEFORE is set by the caller right after the initial
 # `reachable` check.
@@ -149,13 +111,13 @@ reboot_m()  {
   # shellcheck disable=SC2088
   # tilde stays unexpanded on purpose: it must
   # resolve on the REMOTE host's home, not this workstation's. See ci.yml.
-  ssh $SSHO "$M" '~/bin/qsreboot.sh' 2>/dev/null || true
+  ssh "${SSH_OPTS[@]}" "$M" '~/bin/qsreboot.sh' 2>/dev/null || true
   local t=0
-  while [ $t -lt 60 ]; do ssh $SSHO "$M" true 2>/dev/null || break; sleep 5; t=$((t+5)); done
+  while [ $t -lt 60 ]; do ssh "${SSH_OPTS[@]}" "$M" true 2>/dev/null || break; sleep 5; t=$((t+5)); done
   if [ $t -ge 60 ]; then echo "[$M] did NOT go down — reboot FAILED (run 'sudo ~/bin/qsreboot-setup.sh')"; return 1; fi
   t=0
   while [ $t -lt 240 ]; do
-    if ssh $SSHO "$M" true 2>/dev/null; then
+    if ssh "${SSH_OPTS[@]}" "$M" true 2>/dev/null; then
       local boot_after
       boot_after="$(boottime)"
       if [ -n "$BOOT_BEFORE" ] && [ -n "$boot_after" ] && [ "$boot_after" = "$BOOT_BEFORE" ]; then
@@ -210,7 +172,7 @@ run_deadline() {
 # refuses while ANY known game runs on the host, backgrounds the engine on the
 # guest with its own watchdog, and --stop is TERM only. It replaces the
 # in-session `&` launch this script used to do. Proven not to lose the WindowServer
-# session on Lion even though the launching ssh returns (mini-intel, 2026-09-28).
+# session on Lion even though the launching ssh returns (a Lion host, 2026-09-28).
 SB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GPID=""
 stop_game() {
@@ -223,7 +185,7 @@ trap 'stop_game; exit 130' INT TERM
 
 # 1. pak0 check and gentle pre-clean. No KILL here — a wedged fullscreen app
 #    won't die cleanly to KILL, and the health check reboots if anything is stuck.
-out="$(ssh $SSHO "$M" "
+out="$(ssh "${SSH_OPTS[@]}" "$M" "
   cd $RDIR || exit 9
   # Refuse before opening a display or a missing-data dialog. File names on
   # the fleet include both pak0.pk3 and PAK0.PK3.
@@ -254,7 +216,7 @@ if [ "$pre_rc" = 0 ]; then
   # display, pid removed). No signal is ever sent to a rendering fullscreen app.
   if [ "$AUTOCFG" = 1 ]; then
     ENGINE_ARGS="+set fs_basepath $RDIR +set fs_homepath $RDIR +set logfile 2 $EXTRA +set nextdemo quit +set timedemo 1 +cvarlist +demo $DEMO"
-    ssh $SSHO "$M" "cd $RDIR && for c in q3config autoexec; do
+    ssh "${SSH_OPTS[@]}" "$M" "cd $RDIR && for c in q3config autoexec; do
       if [ -f baseq3/\$c.cfg ]; then mv -f baseq3/\$c.cfg baseq3/\$c.cfg.safebench-aside; else touch baseq3/.safebench-no-\$c; fi
     done" 2>&1
   else
@@ -267,7 +229,7 @@ if [ "$pre_rc" = 0 ]; then
 
   # 3. wait for the engine to self-quit (process gone) or error out; self-bounded
   #    on an integer counter, host-side deadline is a last backstop.
-  poll="$(run_deadline "$DEADLINE" ssh $SSHO "$M" "
+  poll="$(run_deadline "$DEADLINE" ssh "${SSH_OPTS[@]}" "$M" "
     cd $RDIR || exit 9
     budget=\$(( $DEADLINE - 25 )); j=0
     while [ \$j -lt \$budget ]; do
@@ -286,7 +248,7 @@ fi
 
 # 4. read the result and restore the player's cfgs once the engine is gone.
 [ "$pre_rc" = 0 ] && out="$out
-$(ssh $SSHO "$M" "
+$(ssh "${SSH_OPTS[@]}" "$M" "
   cd $RDIR || exit 9
   g=0; while [ \$g -lt 12 ]; do killall -0 ioquake3 2>/dev/null || break; sleep 1; g=\$((g+1)); done
   rm -f \"$PIDF\"
@@ -296,7 +258,7 @@ $(ssh $SSHO "$M" "
     # Fixed-string (-F), not -E: Lion's BSD grep refuses a long ERE alternation
     # with \"Regular expression too big\", and since stderr was thrown away
     # below this failed SILENTLY -- every CFG: line but hw.model came back
-    # empty on mini-intel/mini-intel2, even though the data was in the log
+    # empty on Lion hosts, even though the data was in the log
     # (old-mac-quake3#67). -F has no such compiled-pattern size limit.
     grep -F -e 'GL_RENDERER' -e 'MODE: ' -e ' com_gpu ' -e ' r_custom' -e ' cg_custom' \
       -e ' r_mode \"' -e ' cg_mode \"' -e ' r_fullscreen \"' -e ' cg_fullscreen \"' \
@@ -341,7 +303,7 @@ sleep 1
 #
 # A single failed reachable() right after a fullscreen timedemo can be a
 # transient sshd/network stall under the sustained CPU/GPU load, not a real
-# wedge: quake3#69 (2026-09-27 and 2026-09-28, imac-g5) both showed
+# wedge: quake3#69 (2026-09-27 and 2026-09-28, a G5) both showed
 # kern.boottime UNCHANGED across a "host UNRESPONSIVE" call — no reboot ever
 # happened, the host just answered ssh again on its own within reboot_m's
 # recovery poll. Give it a short grace window to self-recover BEFORE running
@@ -369,6 +331,6 @@ fi
 # never poke a machine that is mid-reboot. See scripts/lsregister-app.sh.
 "$(dirname "$0")/lsregister-app.sh" "$M" --quiet || true
 
-ncrash=$(ssh $SSHO "$M" "ls ~/Library/Logs/CrashReporter/ioquake3* 2>/dev/null | wc -l | tr -d ' '" 2>/dev/null)
+ncrash=$(ssh "${SSH_OPTS[@]}" "$M" "ls ~/Library/Logs/CrashReporter/ioquake3* 2>/dev/null | wc -l | tr -d ' '" 2>/dev/null)
 echo "[$M $RES] ${fps:-NO-FPS-LINE}${ncrash:+  (crashlogs=$ncrash)}"
 [ -n "$fps" ] && exit 0 || exit 1

@@ -7,7 +7,7 @@
 #
 # WHY THIS EXISTS
 #
-# bench.sh, safebench.sh, screenshot.sh and smoke-dmg.sh all launch the engine by
+# safebench.sh, screenshot.sh and smoke-dmg.sh all launch the engine by
 # exec'ing the Mach-O directly over ssh — they never go through LaunchServices,
 # because they need one ssh session that outlives the app (see scripts/CLAUDE.md).
 #
@@ -20,7 +20,7 @@
 # then refuse to open a perfectly good app with "damaged or incomplete".
 # Load-time linkage is fine: libSDL-1.2.0.dylib sits in the same bundle and is
 # resolved by dyld via @executable_path without provoking any of this.
-# Measured on mini-intel 2026-07-26:
+# Measured on the Lion mini 2026-07-26:
 #
 #     after deploy.sh          executable: Contents/MacOS/ioquake3
 #     after ONE smoke-dmg run  executable:            <- blank
@@ -40,43 +40,21 @@ set -uo pipefail
 
 MACHINE="${1:?usage: $0 <machine> [--quiet]}"
 
-# Claim this machine for the whole run. See scripts/pick-bench-host.sh.
-#
-# Re-exec under the picker rather than acquire-here-and-trap: bash traps REPLACE
-# rather than compose, so a release trap installed at the top of a script that
-# later sets its own trap is silently discarded, and the machine stays claimed
-# until the stale reclaim. `--run` makes the lock a property of the INVOCATION,
-# so it is released however this exits, and no caller has to remember to do it.
-#
-# The lock lives on the target, so it serialises across repos, agents and
-# workstations, not just this checkout. It also refuses a host booted into an OS
-# its alias does not name, which the multi-boot machines otherwise allow.
-#
-# RETRO_BENCH_LOCK guards against the re-exec recursing.
-# BENCH_NO_LOCK=1 skips the lock, for when the picker itself is what you are
-# debugging. It is not a way to get past a machine someone else is using.
-_PICK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/pick-bench-host.sh"
-# Compare RETRO_BENCH_LOCK to THIS script's target rather than merely testing
-# that it is set. pick-bench-host.sh --run now exports it naming the claimed
-# host, so a bare -z test would make this script skip its own claim whenever it
-# runs inside any other claim, including one on a DIFFERENT machine. Same-host
-# still skips, which is the reentrancy this guard is for.
-if [ "${RETRO_BENCH_LOCK:-}" != "$MACHINE" ] && [ "${BENCH_NO_LOCK:-0}" != 1 ] && [ -x "$_PICK" ]; then
-	export RETRO_BENCH_LOCK="$MACHINE"
-	exec "$_PICK" --run "$MACHINE" "lsregister-app" -- "$0" "$@"
-fi
+# Hold the host lock for the whole run (see claim-self.sh).
+# shellcheck source=claim-self.sh
+. "$(dirname "${BASH_SOURCE[0]}")/claim-self.sh"
+claim_self "$MACHINE" "lsregister-app" "$0" "$@"
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 QUIET="${2:-}"
-# shellcheck disable=SC2088
-# tilde stays unexpanded on purpose: it must
-# resolve on the REMOTE host's home, not this workstation's. See ci.yml.
 REMOTE_DIR="/Applications/Quake3"
 
 say() { [ "$QUIET" = "--quiet" ] || echo "$@"; }
 
 # lsregister moved into CoreServices.framework at 10.5; Panther and Tiger keep it
-# under ApplicationServices. Both paths are tried — confirmed present on yosemite
-# (10.3.9) and quicksilver (10.4.11).
-OUT="$(ssh -o ConnectTimeout=15 "$MACHINE" "
+# under ApplicationServices. Both paths are tried — confirmed present on the G3
+# (10.3.9) and the 733 MHz G4 (10.4.11).
+OUT="$(ssh "${SSH_OPTS[@]}" "$MACHINE" "
   for lsr in \
     /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
     /System/Library/Frameworks/ApplicationServices.framework/Frameworks/LaunchServices.framework/Support/lsregister; do
@@ -95,13 +73,13 @@ OUT="$(ssh -o ConnectTimeout=15 "$MACHINE" "
       #              -pad----hn----------!            v0  ioquake3
       #              Contents/Resources/ioquake3.icns     org.ioquake...
       #              Contents/MacOS/ioquake3              106610, 106626, Mach-O
-      #              V00000008 /Users/mini/Desktop/quake3/ioquake3.app
+      #              V00000008 /Users/<user>/Desktop/quake3/ioquake3.app
       #
       # So the labelled parse finds nothing on 10.3 no matter how healthy the
       # record is, and this script called every Panther box BLANK. That is not
       # a cosmetic false alarm: release-check.sh matches on the warning text, so
       # a G3 in the machine list failed a release for a record that was fine.
-      # Measured on yosemite 2026-08-21: labelled parse empty, block parse
+      # Measured on the G3 2026-08-21: labelled parse empty, block parse
       # returns Contents/MacOS/ioquake3.
       #
       # Try the labelled form, fall back to the block form. Paragraph mode finds

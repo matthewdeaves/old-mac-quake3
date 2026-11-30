@@ -3,7 +3,7 @@
 # release-check.sh <version> [machine ...] - the gate a release has to pass.
 #
 # Why this exists (issue #9). Nothing else in this repo opens the app the way a
-# person does. bench.sh runs the loose Mach-O; safebench.sh, screenshot.sh and
+# person does. safebench.sh, screenshot.sh and
 # smoke-dmg.sh all exec ioquake3.app/Contents/MacOS/ioquake3 directly over ssh.
 # All of them bypass LaunchServices, so the whole verification pipeline is
 # structurally blind to "the app will not open". On 2026-07-26 it was worse than
@@ -15,8 +15,8 @@
 # until a human has confirmed the part that cannot.
 #
 # usage:
-#   scripts/release-check.sh v0.6.0 mini-g4 yosemite
-#   RELEASE_CHECK_ASSUME_CLICKED=1 scripts/release-check.sh v0.6.0 mini-g4
+#   scripts/release-check.sh v0.6.0 <host> <host>
+#   RELEASE_CHECK_ASSUME_CLICKED=1 scripts/release-check.sh v0.6.0 <host>
 #
 # The env override exists for re-runs within one session after the click test
 # has genuinely been done. It is deliberately ugly to type. Do not put it in a
@@ -28,6 +28,8 @@ VERSION="${1:?usage: release-check.sh <version> [machine ...]}"
 shift || true
 MACHINES=("$@")
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=common.sh
+. "$HERE/common.sh"
 REPO_ROOT="$(cd "$HERE/.." && pwd)"
 DMG="$REPO_ROOT/dist/ioquake3-OldMac-$VERSION.dmg"
 
@@ -79,9 +81,7 @@ fi
 FAT="$REPO_ROOT/build/ioquake3-fat"
 if [ -f "$FAT" ]; then
   # Modern lipo drops PowerPC slices from -archs (#57); read the headers instead.
-  # shellcheck source=scripts/macho-archs.sh
-  . "$HERE/macho-archs.sh"
-  ARCHS=$(macho_archs "$FAT" 2>/dev/null || true)
+  ARCHS=$("$HERE/macho-archs.sh" "$FAT" 2>/dev/null || true)
   for a in ppc750 ppc7400 i386 x86_64; do
     case " $ARCHS " in *" $a "*) ;; *) fail "fat is missing the $a slice (got: $ARCHS)";; esac
   done
@@ -114,14 +114,14 @@ for m in "${MACHINES[@]}"; do
     warn "$m busy (another session holds it) - skipped"
     continue
   fi
-  if ! ssh -n -o ConnectTimeout=8 "$m" true 2>/dev/null; then
+  if ! ssh -n "${SSH_OPTS[@]}" "$m" true 2>/dev/null; then
     warn "$m unreachable - skipped"
     _release_held
     continue
   fi
 
   # 4a. the installed bundle is the version we think it is
-  GOT=$(ssh -n -o ConnectTimeout=8 "$m" \
+  GOT=$(ssh -n "${SSH_OPTS[@]}" "$m" \
     'f=/Applications/Quake3/ioquake3.app/Contents/Info.plist; [ -f "$f" ] && grep -A1 CFBundleVersion "$f" | tail -1 | sed "s/.*<string>//;s|</string>.*||"' 2>/dev/null)
   if [ "$GOT" = "$VERSION" ]; then
     pass "$m has $VERSION installed"
@@ -130,7 +130,7 @@ for m in "${MACHINES[@]}"; do
   fi
 
   # 4b. no loose Mach-O called "ioquake3" beside the bundle (issue #10)
-  if ssh -n -o ConnectTimeout=8 "$m" 'test -f /Applications/Quake3/ioquake3' 2>/dev/null; then
+  if ssh -n "${SSH_OPTS[@]}" "$m" 'test -f /Applications/Quake3/ioquake3' 2>/dev/null; then
     fail "$m still has a loose ./ioquake3 beside the .app (double-click footgun, issue #10)"
   else
     pass "$m install dir has no duplicate 'ioquake3'"

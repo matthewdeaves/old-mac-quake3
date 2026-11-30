@@ -38,17 +38,17 @@ Rosetta).
 
 | Machine | CPU | GPU | Mac OS X / macOS | Slice |
 |---|---|---|---|---|
-| yosemite | G3 449 MHz | Rage 128 16 MB | 10.3.9 and 10.4.11 | ppc750 |
-| sawtooth | G4 500 MHz | GeForce2 MX 32 MB | 10.4.11 | ppc7400 |
-| quicksilver | G4 733 MHz | Radeon 9000 Pro 64 MB | 10.4.11 | ppc7400 |
-| mini-g4 | G4 1.25 GHz | Radeon 9200 32 MB | 10.4.11 | ppc7400 |
-| imac-g5 | G5 2.0 GHz | Radeon 9600 128 MB | 10.5.8 | ppc7400 |
+| G3 | G3 449 MHz | Rage 128 16 MB | 10.3.9 and 10.4.11 | ppc750 |
+| AGP G4 | G4 500 MHz | GeForce2 MX 32 MB | 10.4.11 | ppc7400 |
+| 733 MHz G4 | G4 733 MHz | Radeon 9000 Pro 64 MB | 10.4.11 | ppc7400 |
+| G4 mini | G4 1.25 GHz | Radeon 9200 32 MB | 10.4.11 | ppc7400 |
+| G5 iMac | G5 2.0 GHz | Radeon 9600 128 MB | 10.5.8 | ppc7400 |
 | g5 tower | G5 Dual 2.7 GHz | Radeon 9600 | 10.3.9, 10.4.11 and 10.5.8 | ppc7400 |
-| mini-intel | Core 2 Duo 2.33 GHz | GMA 950 | 10.7.5 | x86_64 |
-| mini-sl | Core 2 Duo 2.26 GHz | GeForce 9400 | 10.6.8 | x86_64 |
-| imac-2019 | i5-9600K | Radeon Pro 580X 8 GB | 15.7 | x86_64 |
+| Lion mini | Core 2 Duo 2.33 GHz | GMA 950 | 10.7.5 | x86_64 |
+| Snow Leopard mini | Core 2 Duo 2.26 GHz | GeForce 9400 | 10.6.8 | x86_64 |
+| 2019 iMac | i5-9600K | Radeon Pro 580X 8 GB | 15.7 | x86_64 |
 | (desk Mac) | Apple M5 | - | 26 (dev build) | arm64 |
-| qemu-tiger3d | [QemuMac](https://github.com/matthewdeaves/QemuMac) VM, emulated G4 | emulated Radeon 9700 PRO 128 MB | 10.4.6 | ppc7400 |
+| Tiger VM | [QemuMac](https://github.com/matthewdeaves/QemuMac) VM, emulated G4 | emulated Radeon 9700 PRO 128 MB | 10.4.6 | ppc7400 |
 
 ### Which OS each CPU needs
 
@@ -81,18 +81,18 @@ genuine SDL 1.2. See `docs/adr/0017`.
 
 Each Mac gets the settings its class can carry, at its own desktop resolution. These
 are the shipped defaults on a fresh install, `four` timedemo, median of three warm
-runs (2026-09-23; v0.6.17, except the G5 row (v0.6.18), the imac-2019 row
+runs (2026-09-23; v0.6.17, except the G5 row (v0.6.18), the 2019 iMac row
 (v0.6.19 settings, pinned bench legs), the G4 row (v0.6.20, 2x FSAA + 16x
 aniso) and the Intel GMA 950 row (v0.6.21, 16x aniso)):
 
 | Class | Machine, resolution | fps |
 |---|---|---:|
-| G3, Panther | yosemite, 800×600 | 25.8 |
-| G3, Tiger | yosemite, 800×600 | 32.9 |
-| G4 | mini-g4, 1024×768, 2x FSAA, 16x aniso | 38.1 |
+| G3, Panther | G3, 800×600 | 25.8 |
+| G3, Tiger | G3, 800×600 | 32.9 |
+| G4 | G4 mini, 1024×768, 2x FSAA, 16x aniso | 38.1 |
 | G5 Dual 2.7 | g5 tower, 1680×1050, 2x FSAA, full textures | 47.2 |
-| Intel GMA 950 | mini-intel, 1920×1080, vsync on, 16x aniso | 40.6 |
-| modern Intel | imac-2019, 2560×1440, 4x FSAA, trilinear | 537.5 |
+| Intel GMA 950 | Lion mini, 1920×1080, vsync on, 16x aniso | 40.6 |
+| modern Intel | 2019 iMac, 2560×1440, 4x FSAA, trilinear | 537.5 |
 
 Floors: G3 20 fps; G4, Lion, G5 and newer 25 fps. A feature that keeps its class
 at or above the floor stays on; extra frame rate above the floor comes from
@@ -115,7 +115,7 @@ optimising code, not from switching features off. Measurement history is in
   a single Mach-O.
 - Runs on **Mac OS X 10.3.9 Panther through current macOS**, natively on every one,
   including Apple Silicon rather than under Rosetta.
-- **SDL 1.2** (the last SDL line that supports Panther and Tiger) and the GL1
+- **SDL 1.2** (last SDL line that supports Panther and Tiger) and the GL1
   renderer on the four PowerPC/Intel slices; arm64 runs rend2 over
   sdl12-compat/SDL2 (ADR 0017).
 - **Per-machine auto-config**: at launch it picks a tuned `autoexec` baked into
@@ -169,7 +169,7 @@ included, you need your own copy of Quake III Arena -- add your `pak0.pk3`
 `ioquake3.app` from there like any other app.
 
 OS X 10.5-10.7 (Leopard, Snow Leopard, Lion) predate Gatekeeper being on by
-default (the quarantine flag itself is older, since Leopard, but nothing
+default (quarantine flag itself is older, since Leopard, but nothing
 enforces it there) -- just drag `ioquake3.app` into a folder (e.g. `/Applications/Quake3`)
 next to your own `baseq3/`, no script needed
 (`Fix Launch Problems.command` checks the OS version itself and says so if

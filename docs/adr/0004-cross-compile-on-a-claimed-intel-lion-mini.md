@@ -9,8 +9,8 @@ The 10.3.9 and 10.4u SDKs and the `gcc-4.0` that goes with them live on the
 Intel Lion minis under `/Developer/SDKs`. No modern Mac has them, and the
 PowerPC machines are the hardware under test.
 
-There are **two interchangeable Intel cross-build minis**, `mini-intel` and
-`mini-intel2` - the same Macmini2,1 on 10.7.5 with the same toolchain, so either
+There are **two interchangeable Intel cross-build minis**, the Lion mini and
+the second Lion mini - the same Macmini2,1 on 10.7.5 with the same toolchain, so either
 builds any slice. Four projects share them: this port, QuakeSpasm, Quake II and
 Half-Life.
 
@@ -51,7 +51,7 @@ Shared read-only on the minis: `/Developer/SDKs/{MacOSX10.3.9.sdk,
 MacOSX10.4u.sdk}` and `/usr/bin/{gcc-4.0,clang}`. **Never modify them** -
 recovery is multi-hour.
 
-Other scripts that name `mini-intel` are not build-host references and are
+Other scripts that name the Lion mini are not build-host references and are
 correct as they stand: it is also a bench target (`bench.sh`,
 `parallel-bench.sh`, `smoke-dmg.sh`, `screenshot.sh`, `deploy*.sh`) and the
 game-data source (`distribute-data.sh`).

@@ -407,7 +407,7 @@ already finished and printed its result, not during a mode switch.
 **Correction, same day.** The "36.8 vs 59.5 fps" framing above was wrong --
 checked before comparing against the right number. `docs/PROFILING.md`'s 59.5
 fps (2026-07-05) predates 2x FSAA being shipped to imac-g5;
-`autoexec-imac-g5.cfg`'s own header already documents "60.0 -> 34.5 fps [at 2x
+`autoexec-g5-970fx.cfg`'s own header already documents "60.0 -> 34.5 fps [at 2x
 FSAA]" from that same round of work. Today's qconsole.log confirms
 `r_ext_multisample 2` plus aniso bumped 8 -> 16 since. 36.8-37.0 fps is in
 line with -- slightly above -- the documented 34.5 fps figure at a *heavier*

@@ -6,7 +6,7 @@ Current benchmark rows are in `benchmarks/results.csv`; the headings below route
 
 ## Context
 
-> **Summary.** Measured numbers and recorded negatives per machine class (yosemite G3, quicksilver/mini-g4 G4, imac-g5, mini-intel, Panther). Find a machine or a negative with `grep -n '^##' docs/PROFILING.md` or `grep -n NEGATIVE docs/PROFILING.md`.
+> **Summary.** Measured numbers and recorded negatives per machine class (G3, G4, G5, Intel Lion, Panther). Find a machine or a negative with `grep -n '^##' docs/PROFILING.md` or `grep -n NEGATIVE docs/PROFILING.md`.
 
 Every measured number, per machine class, including the negatives. **Never
 re-chase a recorded negative.** Method first, then findings.
@@ -23,7 +23,7 @@ normal `build.sh` output is stripped only on `make install`, but the DMG/app
 path does strip, so build a dedicated binary:
 
 ```
-ssh mini-intel 'cd quake3; SDK=/Developer/SDKs/MacOSX10.3.9.sdk
+ssh <build-host> 'cd quake3; SDK=/Developer/SDKs/MacOSX10.3.9.sdk
   PLATFORM=darwin ARCH=ppc CC=/usr/bin/gcc-4.0 \
   CFLAGS="-isysroot $SDK -arch ppc750 -mcpu=750 -mmacosx-version-min=10.3 -O3" \
   NO_STRIP=1 BUILD_CLIENT=1 BUILD_SERVER=0 BUILD_GAME_SO=0 BUILD_GAME_QVM=0 \
@@ -55,23 +55,23 @@ before enabling any code path for a GPU.
 
 ---
 
-## yosemite (G3 449 MHz: Rage 128 16 MB) - CPU-bound at 640x480, fill-bound above
+## the G3 (G3 449 MHz: Rage 128 16 MB) - CPU-bound at 640x480, fill-bound above
 
 See `docs/profiling/hardware-baselines.md`.
 
-## quicksilver (G4 733 MHz: Radeon 9000) - CPU/geometry-bound with fill headroom
+## the 733 MHz G4 (G4 733 MHz: Radeon 9000) - CPU/geometry-bound with fill headroom
 
 See `docs/profiling/hardware-baselines.md`.
 
-## mini-g4 (G4 1.25 GHz: Radeon 9200 32 MB) - fill-rate / overdraw bound
+## the G4 mini (G4 1.25 GHz: Radeon 9200 32 MB) - fill-rate / overdraw bound
 
 See `docs/profiling/hardware-baselines.md`.
 
-## imac-g5 (PPC 970 2.0 GHz: Radeon 9600) - ~60 fps GPU-bound at native, not vsync-capped
+## the G5 iMac (PPC 970 2.0 GHz: Radeon 9600) - ~60 fps GPU-bound at native, not vsync-capped
 
 See `docs/profiling/hardware-baselines.md`.
 
-## mini-intel (Core 2 Duo: GMA 950, Lion) - fill-bound at 1080p
+## the Lion mini (Core 2 Duo: GMA 950, Lion) - fill-bound at 1080p
 
 See `docs/profiling/hardware-baselines.md`.
 
@@ -87,11 +87,11 @@ See `docs/profiling/hardware-baselines.md`.
 
 See `docs/profiling/august-experiments.md`.
 
-## SUPERSEDED - r_primitives 3 on yosemite/Panther was a visual bug, not just an unresolvable fps question (2026-08-23, issue #26)
+## SUPERSEDED - r_primitives 3 on the G3/Panther was a visual bug, not just an unresolvable fps question (2026-08-23, issue #26)
 
 See `docs/profiling/august-experiments.md`.
 
-## NEGATIVE - r_fastsky 2 does not buy mirrors back on yosemite (2026-08-20, issue #6/#8)
+## NEGATIVE - r_fastsky 2 does not buy mirrors back on the G3 (2026-08-20, issue #6/#8)
 
 See `docs/profiling/august-experiments.md`.
 
@@ -113,15 +113,15 @@ See `docs/profiling/august-experiments.md`.
 
 ## Open questions
 
-- **Fleet-wide vsync.** Only mini-intel sets `r_swapInterval`. The trade: kills
-  tearing, adds judder when fps is below refresh. imac-g5 would cap 59 -> 60, no
+- **Fleet-wide vsync.** Only the Lion mini sets `r_swapInterval`. The trade: kills
+  tearing, adds judder when fps is below refresh. the G5 iMac would cap 59 -> 60, no
   real loss.
-- quicksilver and mini-intel sit just under the 60 target at native resolution.
+- the 733 MHz G4 and the Lion mini sit just under the 60 target at native resolution.
   Either could clear it by dropping one resolution step or shedding an effect;
   the shipped configs currently favour resolution and effects.
 - **G4/G5 AltiVec code work is not pursued** - the AltiVec paths in `tr_shade`
   and `snd_mix` are already active on the ppc7400 slice, and no un-vectorized
-  hot loop remains (see the quicksilver profile).
+  hot loop remains (see the 733 MHz G4 profile).
 
 ## Quality and renderer experiments, 2026-09-22
 

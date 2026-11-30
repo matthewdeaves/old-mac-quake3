@@ -119,7 +119,7 @@ Sys_LoadGameDll(build/ioquake3-rend2-test.app/Contents/MacOS/baseq3/uiarm64.dyli
 32 bots parsed
 --- Common Initialization Complete ---
 Hostname: Hayleys-Air.lan
-IP: 10.188.1.103
+IP: <lan-ip>
 Opening IP6 socket: [::]:27960
 Opening IP socket: 0.0.0.0:27960
 tty console mode disabled

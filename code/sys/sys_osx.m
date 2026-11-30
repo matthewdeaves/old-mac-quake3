@@ -131,7 +131,7 @@ any non-Finder copy (ditto/cp), does not, and Sys_SetBinaryPath(Sys_Dirname
 (argv[0])) then derives fs_basepath from the shadow copy, which has no
 baseq3/ next to it - the engine reports missing pak files even though the
 user's real baseq3/ sits right next to the real .app. MEASURED 2026-08-28 on
-imac-2019 (Sequoia): reproduced by ditto-copying a quarantined app and
+a Sequoia Mac: reproduced by ditto-copying a quarantined app and
 launching it via `open`; `open` succeeds (no Gatekeeper dialog - this app is
 ad-hoc signed, not blocked outright) but argv[0] comes back under
 /private/var/.../AppTranslocation/. See issue #37.

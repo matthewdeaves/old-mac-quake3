@@ -2426,22 +2426,22 @@ static qboolean Com_ExecConfigFromBundle( const char *basename )
 // to just the per-arch baseline (still fully playable). Keep in sync with the
 // CLAUDE.md host matrix and scripts/bundle/autoexec-<machine>.cfg.
 static const struct { const char *model; const char *cfg; } com_machineMap[] = {
-	{ "PowerMac1,1",  "autoexec-yosemite"    }, // B&W G3 / Rage 128 / Panther
-	{ "PowerMac3,1",  "autoexec-sawtooth"    }, // Sawtooth G4 / GeForce2 MX
-	{ "PowerMac3,5",  "autoexec-quicksilver" }, // Quicksilver G4 / Radeon 9000
-	{ "PowerMac10,1", "autoexec-mini-g4"     }, // Mac mini G4 / Radeon 9200
-	{ "PowerMac8,1",  "autoexec-imac-g5"     }, // iMac G5
-	{ "PowerMac8,2",  "autoexec-imac-g5"     }, // iMac G5 (bench unit)
-	{ "PowerMac12,1", "autoexec-imac-g5"     }, // iMac G5 (iSight / nv)
-	{ "PowerMac11,2", "autoexec-quad-g5"     }, // Power Mac G5 Quad / GeForce 6600
-	{ "Macmini2,1",   "autoexec-mini-intel"  }, // Core 2 Duo mini / GMA 950 / Lion
-	{ "Macmini3,1",   "autoexec-mini-sl"     }, // Core 2 Duo mini / GeForce 9400
-	{ "iMac19,1",     "autoexec-imac-2019"   }, // i5-9600K / Radeon Pro 580X
+	{ "PowerMac1,1",  "autoexec-g3-rage128"        }, // B&W G3 / Rage 128 / Panther
+	{ "PowerMac3,1",  "autoexec-g4-gf2mx"          }, // Power Mac G4 / GeForce2 MX
+	{ "PowerMac3,5",  "autoexec-g4-radeon9000"     }, // Power Mac G4 / Radeon 9000
+	{ "PowerMac10,1", "autoexec-g4-radeon9200"     }, // Mac mini G4 / Radeon 9200
+	{ "PowerMac8,1",  "autoexec-g5-970fx"          }, // iMac G5
+	{ "PowerMac8,2",  "autoexec-g5-970fx"          }, // iMac G5 (bench unit)
+	{ "PowerMac12,1", "autoexec-g5-970fx"          }, // iMac G5 (iSight / nv)
+	{ "PowerMac11,2", "autoexec-g5-970mp-quad"     }, // Power Mac G5 Quad / GeForce 6600
+	{ "Macmini2,1",   "autoexec-x86-gma950"        }, // Core 2 Duo mini / GMA 950 / Lion
+	{ "Macmini3,1",   "autoexec-x86-gf9400"        }, // Core 2 Duo mini / GeForce 9400
+	{ "iMac19,1",     "autoexec-x86-radeonpro580"  }, // i5-9600K / Radeon Pro 580X
 	// NO iMac G4 / eMac entry, and that is deliberate — not an oversight. The
 	// QuakeSpasm and Quake II ports both map PowerMac4,2 / 6,1 / 6,3 to an
 	// imac-g4 profile because THEIR G4 baselines ask for more than a sunflower
 	// iMac can deliver. This port's autoexec-ppc7400 baseline is already tuned
-	// around the weakest G4 GPU in the fleet (sawtooth's GeForce2 MX) and pins
+	// around the weakest G4 GPU in the fleet (the GeForce2 MX Power Mac G4) and pins
 	// 1024x768 — which is exactly what an iMac G4 or eMac wants, and safe on a
 	// widescreen 17"/20" panel too (the fullscreen mode-switch hard-hang is
 	// specific to the G5's R300; no iMac G4 shipped one). A dedicated cfg here

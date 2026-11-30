@@ -4,7 +4,7 @@ Per-machine CPU/GPU measurements and native-resolution confirmations.
 Methods and the experiment lookup remain in `docs/PROFILING.md`.
 Read the artifact and date with each result; these are historical baselines.
 
-## yosemite (G3 449 MHz: Rage 128 16 MB) - CPU-bound at 640x480, fill-bound above
+## the G3 (G3 449 MHz: Rage 128 16 MB) - CPU-bound at 640x480, fill-bound above
 
 Steady state, demo `four` @640x480, main thread `Com_Frame 1402 -> CL_Frame 1376`:
 
@@ -49,7 +49,7 @@ confirm proper lighting and rocket glow.
 ### NEGATIVE - PPC compiler flags buy nothing (2026-06-29)
 
 `-funroll-loops -fomit-frame-pointer` on top of the stock darwin-ppc
-`-O3 -ffast-math -falign-loops=16`, A/B on yosemite, demo `four`:
+`-O3 -ffast-math -falign-loops=16`, A/B on the G3, demo `four`:
 
 - shipped 800x600 effects (fill-bound): 22.3 -> 22.2 fps (noise)
 - 640x480 vertexlight 1 (CPU-bound): 55.5 -> 56.0 fps (noise, +1%)
@@ -61,7 +61,7 @@ picmip, `r_vertexlight`, resolution and `s_sdlSpeed`.
 
 ---
 
-## quicksilver (G4 733 MHz: Radeon 9000) - CPU/geometry-bound with fill headroom
+## the 733 MHz G4 (G4 733 MHz: Radeon 9000) - CPU/geometry-bound with fill headroom
 
 Inferred from bench numbers first: ~44 fps @1024x768 max quality against
 **38.9 fps @1680x1050** shipped effects - **2.24x the pixels for ~12% fps**. A
@@ -104,7 +104,7 @@ Same method, `r_textureMode GL_LINEAR_MIPMAP_LINEAR` the only variable: baseline
 unchanged. The 0.1 delta is noise. It removes the default
 `GL_LINEAR_MIPMAP_NEAREST` mip-band seams and makes the 16x aniso actually
 effective, since aniso samples across mips. **Config-level looks levers on
-quicksilver are now exhausted.**
+the 733 MHz G4 are now exhausted.**
 
 ### NEGATIVE - ARB VBO is not worth it (2026-07-05: MEASURED)
 
@@ -141,7 +141,7 @@ loop left to convert.
 
 **Conclusion, evidence-based NEGATIVE: do not re-chase.** A streaming/static VBO
 retrofit offers a realistic ~+2 to +4 fps, within noise of the >= 45 target, for
-a large high-risk change testable only on remote hardware. quicksilver is
+a large high-risk change testable only on remote hardware. the 733 MHz G4 is
 well-balanced and near its efficient envelope at 41 fps @native 1680x1050 with a
 maxed look (picmip 1, 32-bit, full shaders, dlights, flares, shadows, 16x aniso,
 trilinear). Treat its optimization search space as **exhausted** barring a new
@@ -149,7 +149,7 @@ class of idea.
 
 ### Native game dylib vs the PPC QVM JIT - +1.3%: MEASURED
 
-See `docs/adr/0008` for the numbers and why the win is small (the QVM is already
+See `docs/adr/0008` for the numbers and why the win is small (QVM is already
 JIT-compiled to native PowerPC; there is no interpreter on the fleet). Recorded
 here so it is never re-hyped as a "~5% interpreter win".
 
@@ -194,7 +194,7 @@ CPU-bound renderer problem whose only real lever (VBO) is already rejected.
 
 ---
 
-## mini-g4 (G4 1.25 GHz: Radeon 9200 32 MB) - fill-rate / overdraw bound
+## the G4 mini (G4 1.25 GHz: Radeon 9200 32 MB) - fill-rate / overdraw bound
 
 **2026-08-23, side effect of #17 increment 5 (`4c29d38e`): demo four at
 1024x768 went from 74.6-75.0 (4 runs across two builds) to 77.6-79.7 fps
@@ -202,29 +202,29 @@ CPU-bound renderer problem whose only real lever (VBO) is already rejected.
 at 1260 in every raw log both sides, so nothing was dropped; per-frame avg
 13.3 -> 12.9 ms. Suspected mechanism is the 91194bfc/ac621642 snapshot
 staleness fix in the demo-playback path but this is INFERRED, not isolated;
-yosemite (G3) is unchanged at 26.1. Screenshots q3-mini-g4-00..05 captured
+the G3 is unchanged at 26.1. Screenshots q3-mini-g4-00..05 captured
 the same day render correctly and are the image baseline.
 
 **2026-08-25, verification of #17 increment 7 (`33e83a11`, float-precision cluster):**
-mini-g4 runs 2 and 3: 77.7 / 77.7 fps (median 77.7) at 1024x768 demo four,
-holding the increment-5 band exactly; yosemite (G3) 26.0 fps (baseline 26.1,
+the G4 mini runs 2 and 3: 77.7 / 77.7 fps (median 77.7) at 1024x768 demo four,
+holding the increment-5 band exactly; the G3 26.0 fps (baseline 26.1,
 noise). Screenshots q3-mini-g4-00..05 match the baseline image set. Int64
 casts and double-precision time math in the wave/turbulent paths incur zero
 measurable cost on PowerPC hardware.
 
 **2026-08-25, verification of #17 increment 8 (`cc0b3e68`, msg/huffman/patch/info cluster):**
-mini-g4 runs 2 and 3: 78.0 / 78.6 fps (median 78.3) at 1024x768 demo four;
-yosemite (G3) runs 1 and 2: 25.8 / 26.2 fps (median 26.0, baseline 26.1).
+the G4 mini runs 2 and 3: 78.0 / 78.6 fps (median 78.3) at 1024x768 demo four;
+the G3 runs 1 and 2: 25.8 / 26.2 fps (median 26.0, baseline 26.1).
 Screenshots q3-mini-g4-00..05 match baseline. Net message bounds checks,
 Huffman bounds, and patch collision fixes run clean with zero performance cost.
 
 **Bench-confirmed on hardware 2026-07-05: 27.5 fps @native 1680x1050, real GPU.**
-`GL_RENDERER` = `ATI Radeon 9200 OpenGL Engine` (hardware; the old "mini-g4
+`GL_RENDERER` = `ATI Radeon 9200 OpenGL Engine` (hardware; the old "the G4 mini
 headless = software GL" caveat is about a *headless* launch, and safebench's
 real-display fullscreen path gets hardware acceleration). `hw.model`
-`PowerMac10,1` maps to `autoexec-mini-g4` correctly.
+`PowerMac10,1` maps to `autoexec-g4-radeon9200` correctly.
 
-**A distinct bottleneck from quicksilver.** The tell: a *faster* CPU (1.25 GHz
+**A distinct bottleneck from the 733 MHz G4.** The tell: a *faster* CPU (1.25 GHz
 vs 733 MHz) yet *slower* (27.5 vs 41.1 fps), so GPU-limited. And it is
 insensitive to texture bandwidth:
 
@@ -237,7 +237,7 @@ insensitive to texture bandwidth:
 
 - **Two texture-bandwidth levers, bit depth and picmip, both moved fps by 0.0**,
   so the frame cost is invariant to texel bytes and size: **fill-RATE / overdraw
-  bound** (fragments per second), not memory-bandwidth bound. quicksilver's
+  bound** (fragments per second), not memory-bandwidth bound. the 733 MHz G4's
   "aniso is free" finding therefore does **not** transfer - that was a CPU-bound
   machine with fill headroom; the mini has none, and aniso is **not** presumed
   free here.
@@ -247,7 +247,7 @@ insensitive to texture bandwidth:
   rocket/plasma glow and does not fix the spikes - a poor effects-beat-fps trade,
   kept off the shipped config.
 
-Raising mini-g4 fps meaningfully needs a code-level win (overdraw reduction) or a
+Raising the G4 mini fps meaningfully needs a code-level win (overdraw reduction) or a
 resolution drop, which is blocked: native-only is the safe fullscreen on these
 GPUs (`docs/adr/0009`). Untested candidates, all effect trades: `cg_shadows 0`,
 coarser `r_subdivisions`, aniso 2 -> 0.
@@ -266,8 +266,8 @@ start discarded, n=1/side per build-host#116):
 
 VERDICT: WORSE, ~50% cost - consistent with the fill-rate-bound finding above
 (MSAA multiplies fragment/sample work, and this GPU has no fill headroom to
-absorb it for free the way quicksilver's aniso did). Still comfortably clears
-the floor (38.4 vs 25), so shipped in `autoexec-mini-g4.cfg` despite the real
+absorb it for free the way the 733 MHz G4's aniso did). Still comfortably clears
+the floor (38.4 vs 25), so shipped in `autoexec-g4-radeon9200.cfg` despite the real
 cost; confirmed again through the actual shipped config (`AUTOCONFIG=1`,
 not the pinned+EXTRA test profile): 38.3 fps, same run.
 
@@ -286,7 +286,7 @@ if this needs tighter confidence later; not blocking given the floor margin.
 
 ---
 
-## imac-g5 (PPC 970 2.0 GHz: Radeon 9600) - ~60 fps GPU-bound at native, not vsync-capped
+## the G5 iMac (PPC 970 2.0 GHz: Radeon 9600) - ~60 fps GPU-bound at native, not vsync-capped
 
 The shipped 1440x900 config (picmip 0, aniso 8, trilinear, shadows, flares,
 dlights) benches **60.0 fps with vsync forced off** (`r_swapInterval 0`, two
@@ -330,7 +330,7 @@ over ssh, unrelated to config. See `docs/adr/0009` for the ssh flakiness.
 
 ---
 
-## mini-intel (Core 2 Duo: GMA 950, Lion) - fill-bound at 1080p
+## the Lion mini (Core 2 Duo: GMA 950, Lion) - fill-bound at 1080p
 
 56.9 fps @native 1920x1080 on the shipped config (2026-07-05); 42.0 fps on the
 bench harness config after the OS-floor change (`docs/adr/0002`).
@@ -338,7 +338,7 @@ bench harness config after the OS-floor change (`docs/adr/0002`).
 **Tearing fix.** Horizontal tear lines drifted down every screen, menu and
 in-game. The config set `com_maxfps 0` but never enabled vsync, so
 `r_swapInterval` sat at the engine default 0. Set **`r_swapInterval 1`** in
-`autoexec-mini-intel.cfg`; ~57 fps is below the 60 Hz refresh so it costs no
+`autoexec-x86-gma950.cfg`; ~57 fps is below the 60 Hz refresh so it costs no
 fps. Deployed and user-confirmed.
 
 Untested candidate: `r_smp` on the two cores - historically flaky, gate and test
@@ -347,7 +347,7 @@ carefully.
 ### Dynamic lights, tested and REJECTED (2026-09-25, old-mac-quake3#70)
 
 Ticket's own caveat first: this GPU's driver paces swaps to ~60 Hz regardless
-of `r_swapInterval` (see the vsync-on note above and `autoexec-mini-intel.cfg`),
+of `r_swapInterval` (see the vsync-on note above and `autoexec-x86-gma950.cfg`),
 so even the vsync-off pinned bench profile reads mildly quantised
 (~17.5 ms/frame, not a clean 16.7/33.3 ms multiple). Isolated config-only A/B
 anyway, `bench-evidence`/`bench-compare`, native 1920x1080, pinned profile
@@ -365,7 +365,7 @@ shipped profile's 15-17 fps over the 25 fps floor (see the ticket, #70), the
 thinnest of any measured class; a 9% GPU-side cost is not worth spending
 there. REJECTED, `r_dynamiclight` stays `0`. Real-shipped-profile
 (`AUTOCONFIG=1`, vsync-on) confirmation run not completed this pass - host
-contention (mini-intel shared with other repos' sessions) - but not needed to
+contention (Lion mini shared with other repos' sessions) - but not needed to
 support a REJECT decision.
 
 ### Anisotropic filtering, tested and SHIPPED (2026-09-25, old-mac-quake3#70)
@@ -382,7 +382,7 @@ profile (3 rounds/side, cold start discarded):
 VERDICT: WORSE, diff -0.70 fps (~1.3%), just outside the 0.495 fps noise band
 - a small but real cost on this fill-bound GPU, unlike G4/G5 where aniso read
 as free. Shipped anyway: the magnitude is negligible against this class' 15-17
-fps real margin. `autoexec-mini-intel.cfg` now ships aniso 16 (matching
+fps real margin. `autoexec-x86-gma950.cfg` now ships aniso 16 (matching
 G4/G5). Confirmed through the real shipped profile (`AUTOCONFIG=1`, vsync-on,
 aniso 16 + dlight 0): **40.6 fps**, inside the previously-documented 40.6-42.5
 fps vsync-quantised range, comfortably above the 25 fps floor.
@@ -395,13 +395,13 @@ Lion done for this pass. G5 remains gated on #69's post-timedemo hang.
 
 | Machine | Native res | Confirmed fps | Target |
 |---|---|---|---|
-| yosemite (G3) | 800x600 | **22.2** | >= 20, clears the floor |
-| quicksilver (G4) | 1680x1050 | **39.4** | >= 60, 1.76M px with effects |
-| mini-intel (Lion) | 1920x1080 | **56.9** | >= 60, just under |
-| imac-g5 | 1440x900 | **59.5** | none, maxed config |
+| G3 | 800x600 | **22.2** | >= 20, clears the floor |
+| 733 MHz G4 (G4) | 1680x1050 | **39.4** | >= 60, 1.76M px with effects |
+| Lion mini (Lion) | 1920x1080 | **56.9** | >= 60, just under |
+| G5 iMac | 1440x900 | **59.5** | none, maxed config |
 
-Still unconfirmed at native resolution on hardware: **sawtooth** (set up,
-deployed, `autoexec-sawtooth.cfg` at 1024x768 with effects) and **imac-2019**.
+Still unconfirmed at native resolution on hardware: **the AGP G4** (set up,
+deployed, `autoexec-g4-gf2mx.cfg` at 1024x768 with effects) and **the 2019 iMac**.
 Both were powered off during that round. The G3 line above has since been
 superseded; see the next section. Leaving the table as measured on the day.
 
@@ -473,8 +473,8 @@ could not show it.
 the user's own file wins). The deployed one pins `r_primitives 3`. Any test of
 the bundle layer has to move it aside first or it measures the wrong thing.
 
-Verified on hardware both directions on yosemite 10.3.9, demo `four`, 800x600.
-With a test `autoexec-yosemite-darwin7.cfg` setting `r_primitives 1` the engine
+Verified on hardware both directions on the G3 10.3.9, demo `four`, 800x600.
+With a test `autoexec-g3-rage128-darwin7.cfg` setting `r_primitives 1` the engine
 reported `rendering primitives: multiple glArrayElement`; with it absent,
 `multiple glColor4ubv + glTexCoord2fv + glVertex3fv`. Nothing else sets that
 cvar to 1, so the layer applied, and it is a clean no-op when the file is gone.

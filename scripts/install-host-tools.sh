@@ -15,9 +15,8 @@
 # qsreboot.sh's exit code (the Finder fallback can report a false success).
 #
 # usage: scripts/install-host-tools.sh [host [host...]]
-#   default hosts: yosemite sawtooth quicksilver mini-g4 mini-intel imac-2019 imac-g5
+#   default hosts: every bench-role alias (scripts/shared.sh fleet-hosts.sh --role bench)
 # env:
-#   HOSTS_ENV=...   override the default host list
 #   VERIFY_REBOOT=1 after install, actually reboot each host and confirm it cycles
 
 set -euo pipefail
@@ -26,10 +25,12 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="$REPO_ROOT/scripts/host-bin"
 
 HOSTS=("$@")
-# shellcheck disable=SC2206
-# HOSTS_ENV is a deliberate space-separated list
-# meant to split into array elements, same pattern as parallel-bench.sh.
-[ ${#HOSTS[@]} -eq 0 ] && HOSTS=(${HOSTS_ENV:-yosemite sawtooth quicksilver mini-g4 mini-intel imac-2019 imac-g5})
+if [ ${#HOSTS[@]} -eq 0 ]; then
+    while IFS= read -r h; do HOSTS+=("$h"); done < <("$REPO_ROOT/scripts/shared.sh" fleet-hosts.sh --role bench)
+fi
+[ ${#HOSTS[@]} -gt 0 ] || { echo "install-host-tools: no hosts" >&2; exit 2; }
+# shellcheck source=common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 # Claim each machine before touching it, and release it again before moving on.
 #
@@ -69,7 +70,7 @@ _claim_host() { # <host> -> 0 claimed / 1 skip
 wait_state() { # <host> <up|down> <timeout_s>
     local host="$1" want="$2" deadline="$3" t=0
     while [ "$t" -lt "$deadline" ]; do
-        if ssh -o ConnectTimeout=5 -o BatchMode=yes "$host" true 2>/dev/null; then
+        if ssh "${SSH_OPTS[@]}" "$host" true 2>/dev/null; then
             [ "$want" = up ] && return 0
         else
             [ "$want" = down ] && return 0
@@ -82,10 +83,10 @@ wait_state() { # <host> <up|down> <timeout_s>
 for host in "${HOSTS[@]}"; do
     echo "=== $host ==="
     _claim_host "$host" || { echo "[$host] busy (another session holds it), skipping"; continue; }
-    ssh -o ConnectTimeout=10 "$host" 'mkdir -p ~/bin' || { echo "[$host] ssh failed (asleep/off?)"; _release_held; continue; }
+    ssh "${SSH_OPTS[@]}" "$host" 'mkdir -p ~/bin' || { echo "[$host] ssh failed (asleep/off?)"; _release_held; continue; }
     for script in qsreboot.sh qsreboot-setup.sh; do
-        scp -q "$SRC/$script" "$host:bin/$script"
-        ssh "$host" "chmod +x ~/bin/$script"
+        scp -q "${SSH_OPTS[@]}" "$SRC/$script" "$host:bin/$script"
+        ssh "${SSH_OPTS[@]}" "$host" "chmod +x ~/bin/$script"
     done
     echo "[$host] installed ~/bin/qsreboot.sh ~/bin/qsreboot-setup.sh"
 
@@ -100,7 +101,7 @@ for host in "${HOSTS[@]}"; do
         # shellcheck disable=SC2088
         # tilde stays unexpanded on purpose: it
         # must resolve on the REMOTE host's home, not this workstation's.
-        ssh "$host" '~/bin/qsreboot.sh' || true
+        ssh "${SSH_OPTS[@]}" "$host" '~/bin/qsreboot.sh' || true
         if wait_state "$host" down 60 && wait_state "$host" up 240; then
             echo "[$host] reboot VERIFIED (went down and came back)"
         else

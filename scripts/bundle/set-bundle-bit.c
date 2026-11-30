@@ -4,7 +4,7 @@
  * (single-icon, double-clickable bundle) only when its kHasBundle bit
  * is set. Apple's `SetFile -a B` does this, but SetFile is part of
  * Xcode developer tools, which are NOT installed on our retro fleet
- * (yosemite/sawtooth/quicksilver/mini-g4). Without the bit, Finder
+ * (the PowerPC fleet). Without the bit, Finder
  * shows a generic folder icon even though Info.plist + .icns are
  * perfectly valid.
  *

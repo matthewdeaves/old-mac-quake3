@@ -9,14 +9,14 @@ Status: accepted
 
 ## Context
 
-Reported from hardware: double-clicking `ioquake3` on `mini-intel` (Lion 10.7.5)
+Reported from hardware: double-clicking `ioquake3` on the Lion mini (Lion 10.7.5)
 gave *"damaged or incomplete"*, from the Dock and from the folder. The same
 build launched fine on the G3 under Panther.
 
 Nothing was wrong with the build. The deployed fat binary was byte-identical to
 `build/ioquake3-fat` (md5 `4e716b6d...`), `lipo` listed all three slices, the
 bundle was complete, the Finder bundle bit was set, and there was no quarantine
-xattr anywhere. `smoke-dmg.sh mini-intel` passed on the production path: 1260
+xattr anywhere. `smoke-dmg.sh the Lion mini` passed on the production path: 1260
 frames, 40.3 fps at 1920x1080.
 
 **The fault was in Lion's LaunchServices database.** Against a known-good sister
@@ -75,7 +75,7 @@ with no enclosing bundle, *and* passes `com_archAutoexec 0`, so the arch cfg tha
 sets `vm_* 0` never runs and no bundle module is ever `dlopen`d.
 
 **The sister ports were checked and are safe for three different reasons**
-(measured on mini-intel 2026-07-27, both records untouched by a smoke run):
+(measured on the Lion mini 2026-07-27, both records untouched by a smoke run):
 QuakeSpasm ships nine dylibs in its bundle but **load-time links** all of them
 and never calls `dlopen`; Quake II **does** call `dlopen`, but its `ref_gl.so`
 and `baseq2/game.so` live in the deploy root, **outside** `Quake2.app`. Either

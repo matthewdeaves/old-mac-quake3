@@ -12,7 +12,7 @@
 # fetching a texel, and it runs FULLSCREEN, because the default sweep's
 # windowed runs pay for Quartz compositing on top and understate the machine.
 #
-#   scripts/sweep.sh yosemite scripts/sweeps/g3-texel.txt
+#   scripts/sweep.sh <host> scripts/sweeps/g3-texel.txt
 #
 # Q3FS=1 on every row, including the baseline, so the comparison is like for
 # like. Keep the resolution fixed at the shipped 800x600 unless a row says

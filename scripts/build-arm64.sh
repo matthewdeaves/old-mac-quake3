@@ -45,14 +45,17 @@ OUT="$PROJ/build"
 # build, anything inside it must change the hash. build/ is this repo's build
 # output living inside the source tree, and hashing it would move the hash
 # whenever a build had run.
-. "$(cd "$(dirname "$0")" && pwd)/source-stamp.sh"
+# shellcheck source=/dev/null
+. "$("$(cd "$(dirname "$0")" && pwd)/shared.sh" --resolve source-stamp.sh)"
 Q3_STAMP_EXCLUDES='.git/
 build/
 benchmarks/
 .venv/
 *.o
 *.d'
-VMIN="${Q3_ARM64_MIN:-11.0}"
+# shellcheck source=common.sh
+. "$(cd "$(dirname "$0")" && pwd)/common.sh"
+VMIN="$Q3_ARM64_MIN"
 PREFIX="${Q3_ARM64_PREFIX:-$HOME/.cache/oldmac-q3-arm64}"
 
 # Pinned, because "whatever the machine happens to have" is how a port stops

@@ -11,8 +11,8 @@ below.
 
 ## Context
 
-The fleet runs Panther 10.3.9 (yosemite, a G3) and Tiger 10.4.11 (three G4s),
-plus Leopard 10.5.8 (imac-g5), Lion 10.7.5 and modern macOS on Intel. Upstream
+The fleet runs Panther 10.3.9 (G3, a G3) and Tiger 10.4.11 (three G4s),
+plus Leopard 10.5.8 (G5 iMac), Lion 10.7.5 and modern macOS on Intel. Upstream
 ioquake3 `HEAD` builds with CMake and SDL2. The reasoning at the time was that
 SDL2 has never supported 10.3 or 10.4, so a modern ioquake3 binary would not
 launch on the PowerPC machines. **That premise has since been measured and is
@@ -52,11 +52,11 @@ Two supporting claims are weaker than they read:
 
 - **"Upstream's PPC path targets the 10.5 SDK, G4 or better."** That text is
   `make-macosx.sh:76` ("For PPC macs, G4's or better are required to run
-  ioquake3") and `:82-86` (the 10.5 SDK block) - a file that exists **in this
+  ioquake3") and `:82-86` (10.5 SDK block) - a file that exists **in this
   pinned 2013 tree already**, and which our build bypasses entirely by driving
   the top-level `Makefile` with our own env vars. It says nothing about
   SDL2-era upstream.
-- **"None of our PPC Macs run 10.5."** Out of date. `imac-g5` runs Leopard
+- **"None of our PPC Macs run 10.5."** Out of date. the G5 iMac runs Leopard
   10.5.8 and is a benched fleet member.
 
 Counter-evidence from the sister Half-Life port: it ships `panther-sdl2` 2.0.3,

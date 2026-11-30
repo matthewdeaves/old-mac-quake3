@@ -29,6 +29,20 @@ gcc14_home() {
 	ssh "${SSH_OPTS[@]}" "$1" 'test -x "$HOME/gcc14-ppc-objc/bin/powerpc-apple-darwin8-gcc" && echo "$HOME"' 2>/dev/null || true
 }
 
+# gcc14_sdk <host> <home>: the 10.3.9 SDK the GCC 14 cross compiler builds against. The copy at
+# <home>/SDKs/MacOSX10.3.9.sdk when it has usr/include, else the Xcode one at
+# /Developer/SDKs (a mini whose ~/SDKs was cleared kept the compiler and every PowerPC slice
+# then died "assert.h: No such file"). Prints nothing, and fails, when neither has headers.
+gcc14_sdk() {
+	local host="$1" home="$2" sdk
+	for sdk in "$home/SDKs/MacOSX10.3.9.sdk" /Developer/SDKs/MacOSX10.3.9.sdk; do
+		if ssh "${SSH_OPTS[@]}" "$host" "test -f '$sdk/usr/include/assert.h'" 2>/dev/null; then
+			printf '%s\n' "$sdk"; return 0
+		fi
+	done
+	return 1
+}
+
 # lock_acquire <dir> <max-seconds>: mkdir lock (flock is absent on macOS); a
 # lock whose owner pid is gone is reclaimed.
 lock_acquire() {

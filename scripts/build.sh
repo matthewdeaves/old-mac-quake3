@@ -72,7 +72,7 @@ GCC14_HOME="$(gcc14_home "$BUILD_HOST")"
 if [ -n "$GCC14_HOME" ] && { [ "$TARGET" = g3 ] || [ "$TARGET" = g4 ]; }; then
   CC14BASE="$GCC14_HOME/gcc14-ppc-objc"
   GCCINCBASE="$CC14BASE/lib/gcc/powerpc-apple-darwin8/14.2.0"
-  SDK="$GCC14_HOME/SDKs/MacOSX10.3.9.sdk"
+  SDK="$(gcc14_sdk "$BUILD_HOST" "$GCC14_HOME")" || { echo "build.sh: $BUILD_HOST has the GCC 14 cross compiler but no 10.3.9 SDK with headers (~/SDKs or /Developer/SDKs)" >&2; exit 1; }
   CC="$CC14BASE/bin/powerpc-apple-darwin8-gcc"
   if [ "$TARGET" = g3 ]; then CPUARCH="-mcpu=750"; else CPUARCH="-mcpu=7400 -maltivec -mabi=altivec"; fi
   CPUFLAGS="-isysroot $SDK -arch ppc $CPUARCH -mmacosx-version-min=$VMIN -O3 -nostdinc -isystem $GCCINCBASE/include -isystem $GCCINCBASE/../../../../powerpc-apple-darwin8/include -isystem $SDK/usr/include -iframework $SDK/System/Library/Frameworks -include scripts/gcc14-ptrdiff-compat.h -fnext-runtime -Wno-error=incompatible-pointer-types"

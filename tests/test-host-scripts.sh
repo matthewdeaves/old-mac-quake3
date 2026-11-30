@@ -98,7 +98,10 @@ out="$(BENCH_NO_LOCK=1 env -u RETRO_BENCH_LOCK "$T/scripts/t.sh" h1 2>&1)"
 mkdir -p "$T/bin"
 cat > "$T/bin/ssh" <<'EOS'
 #!/bin/sh
-case "$*" in *gcc14-ppc-objc*) [ "$FAKE_GCC14" = 1 ] && echo /home/x ;; esac
+case "$*" in
+  *gcc14-ppc-objc*) [ "$FAKE_GCC14" = 1 ] && echo /home/x ;;
+  *"test -f '"*assert.h*) for d in $FAKE_SDKS; do case "$*" in *"'$d/usr/include/assert.h'"*) exit 0 ;; esac; done; exit 1 ;;
+esac
 exit 0
 EOS
 chmod +x "$T/bin/ssh"
@@ -111,6 +114,12 @@ out="$(PATH="$T/bin:$PATH" FAKE_GCC14=1 bash -c '. "$1"; gcc14_home h' _ "$T/scr
 [ "$out" = /home/x ] && ok "gcc14_home: toolchain present prints the remote home" || bad "gcc14_home present: $out"
 out="$(PATH="$T/bin:$PATH" FAKE_GCC14=0 bash -c '. "$1"; gcc14_home h' _ "$T/scripts/common.sh")"
 [ -z "$out" ] && ok "gcc14_home: no toolchain prints nothing" || bad "gcc14_home absent: $out"
+out="$(PATH="$T/bin:$PATH" FAKE_SDKS="/home/x/SDKs/MacOSX10.3.9.sdk /Developer/SDKs/MacOSX10.3.9.sdk" bash -c '. "$1"; gcc14_sdk h /home/x' _ "$T/scripts/common.sh")"
+[ "$out" = /home/x/SDKs/MacOSX10.3.9.sdk ] && ok "gcc14_sdk: the copy under the toolchain's home wins" || bad "gcc14_sdk home copy: $out"
+out="$(PATH="$T/bin:$PATH" FAKE_SDKS="/Developer/SDKs/MacOSX10.3.9.sdk" bash -c '. "$1"; gcc14_sdk h /home/x' _ "$T/scripts/common.sh")"
+[ "$out" = /Developer/SDKs/MacOSX10.3.9.sdk ] && ok "gcc14_sdk: a cleared ~/SDKs falls back to Xcode's /Developer/SDKs" || bad "gcc14_sdk fallback: $out"
+out="$(PATH="$T/bin:$PATH" FAKE_SDKS="" bash -c '. "$1"; gcc14_sdk h /home/x' _ "$T/scripts/common.sh")"
+[ -z "$out" ] && ok "gcc14_sdk: no SDK with headers prints nothing" || bad "gcc14_sdk none: $out"
 out="$(env -u BUILD_HOST bash -c '. "$1"; claim_build_host t >/dev/null; echo "$BUILD_HOST $BUILD_HOST_CLAIMED"' _ "$T/scripts/common.sh")"
 [ "$out" = "buildhost 1" ] && ok "claim_build_host: picks and claims a host" || bad "claim_build_host pick: $out"
 out="$(BUILD_HOST=pinned BUILD_HOST_PRECLAIMED=1 bash -c '. "$1"; claim_build_host t >/dev/null; echo "$BUILD_HOST $BUILD_HOST_CLAIMED"' _ "$T/scripts/common.sh")"

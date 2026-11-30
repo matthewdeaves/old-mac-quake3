@@ -13,6 +13,7 @@ Quake III Arena on ioquake3's last SDL 1.2 commit, as one fat binary for PowerPC
 - We ship code, not id assets. No em dashes. No Claude co-author line. Never rate or praise work.
 - Record negative performance results in `docs/PROFILING.md` so failed experiments stay findable.
 - Issues: do not file or track GitHub issues or tickets. Fix obvious work in a commit or PR; record a fixed bug in BUGFIXES.md and a failed experiment in MISTAKES.md; anything that needs Matt (a decision, a device check, a real-hardware test) goes in the session's final report.
+- Each agent works in its own git worktree (`git worktree add`); never run tests or commit in a checkout another agent is using, because they would run over, or commit, that agent's unfinished changes.
 
 ## Where to look
 - Docs → `docs/README.md`

@@ -156,6 +156,9 @@ cp "$REPO_ROOT/scripts/bundle/set-bundle-bit"       "$IMG/fix-support/set-bundle
 cp "$REPO_ROOT/scripts/bundle/Fix Launch Problems.command" "$IMG/Fix Launch Problems.command"
 chmod +x "$IMG/fix-support/set-bundle-bit" "$IMG/Fix Launch Problems.command"
 cp "$REPO_ROOT/docs/CONTROLS.md" "$IMG/CONTROLS.md"
+# Default binds: baseq3/autoexec.cfg (no game data; the player adds their paks beside it).
+mkdir -p "$IMG/baseq3"
+cp "$REPO_ROOT/scripts/bundle/baseq3-autoexec.cfg" "$IMG/baseq3/autoexec.cfg"
 
 cat > "$IMG/README.txt" <<EOF
 ioquake3 - OldMac fat build ($VERSION)

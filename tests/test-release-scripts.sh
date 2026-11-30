@@ -15,6 +15,8 @@ cp "$ROOT/scripts/deploy.sh" "$ROOT/scripts/make-dmg.sh" "$ROOT/scripts/release-
    "$ROOT/scripts/rsync-extra.sh" "$ROOT/scripts/claim-self.sh" "$ROOT/scripts/macho-archs.sh" "$T/scripts/"
 cp "$ROOT/scripts/plist-string.sh" "$T/scripts/"
 cp -R "$ROOT/scripts/bundle" "$T/scripts/bundle"
+# The controls gate itself is tested in old-mac-build-host; the fixture DMG is not a real image.
+printf '#!/bin/sh\nexit 0\n' > "$T/scripts/check-controls.sh" && chmod +x "$T/scripts/check-controls.sh"
 git -C "$T" init -q . && git -C "$T" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 echo sdl > "$T/code/libs/macosx/libSDL-1.2.0.dylib"
 

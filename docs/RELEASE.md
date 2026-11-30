@@ -28,7 +28,7 @@ one.
 ## Order
 
 1. **Build.** `scripts/build.sh` per slice on a claimed Lion mini,
-   `scripts/build-arm64.sh` on an Apple Silicon box, then `build-fat.sh`.
+   `scripts/lease-arm64.sh stage` then `run` for the arm64 slices on a leased Apple Silicon VM (or `scripts/build-arm64.sh` and `build-gamedylibs.sh arm64` on any arm64 Mac), then `build-fat.sh`.
 2. **Deploy and smoke** at least one machine per slice: a G3, a G4 or G5, a
    Lion Intel box. `scripts/deploy-dmg.sh`, `scripts/smoke-dmg.sh`.
 3. **Package.** `scripts/make-dmg.sh <version>` on a Tiger G4, never elsewhere.

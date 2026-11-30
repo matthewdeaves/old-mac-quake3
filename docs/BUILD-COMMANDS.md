@@ -10,6 +10,7 @@ Benchmark commands: `docs/BENCH-COMMANDS.md`.
 scripts/pick-build-host.sh --status      # which Intel mini is free
 scripts/build.sh <g3|g4|lion>            # one slice -> build/ioquake3-<t>
 scripts/build-fat.sh                     # all three + lipo -> build/ioquake3-fat
+scripts/lease-arm64.sh stage|run         # arm64 slices on a leased macOS VM, offline, under /tmp
 scripts/build-gamedylibs.sh              # the 6 native game dylibs
 scripts/make-app.sh                      # -> build/ioquake3.app
 scripts/make-dmg.sh [version]            # Tiger G4 ONLY, see hard rules

@@ -9,6 +9,7 @@ are in [`CLAUDE.md`](CLAUDE.md); the decisions behind them are in
 ```
 build.sh <g3|g4|lion|i386>                 # one slice on a claimed Intel build host -> build/ioquake3-<t>
 build-fat.sh                             # four slices + arm64 if present, lipo -> build/ioquake3-fat
+lease-arm64.sh stage|run                # arm64 slices on a leased Apple Silicon VM (offline bundle, builds under /tmp)
 build-gamedylibs.sh [arm64]              # the 6 native game dylibs (arm64: the 3 Apple Silicon ones, run locally) -> build/gamedylibs/
 make-app.sh                              # -> build/ioquake3.app
 make-dmg.sh [version]                    # -> dist/ioquake3-OldMac-<v>.dmg  (Tiger G4 only)

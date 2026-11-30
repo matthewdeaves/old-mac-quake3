@@ -2,10 +2,15 @@
 #
 # build-arm64.sh - build the ioquake3 arm64 (Apple Silicon) slice.
 #
-# RUNS HERE, on the orchestration Mac, NOT on a build mini. This is the one
-# slice a mini cannot produce: their Xcode 4.6 toolchain predates arm64 by
-# seven years. Everything else in this port cross-compiles on Lion; see
-# scripts/build.sh for those four targets.
+# RUNS on an Apple Silicon Mac (a leased macOS VM, or any arm64 Mac), NOT on a
+# build mini. This is the one slice a mini cannot produce: their Xcode 4.6
+# toolchain predates arm64 by seven years. Everything else in this port
+# cross-compiles on Lion; see scripts/build.sh for those four targets.
+#
+# Offline mode: with Q3_ARM64_DEPS=<dir> the script needs no network and no
+# build-host checkout. <dir> holds the pinned SDL2 and sdl12-compat tarballs,
+# source-stamp.sh and, if the Mac has no cmake, a cmake macOS tarball. The
+# lease bundle (scripts/lease-arm64.sh) stages exactly that.
 #
 # The SDL problem, and how this slice solves it
 # ---------------------------------------------
@@ -45,8 +50,11 @@ OUT="$PROJ/build"
 # build, anything inside it must change the hash. build/ is this repo's build
 # output living inside the source tree, and hashing it would move the hash
 # whenever a build had run.
+DEPS="${Q3_ARM64_DEPS:-}"
+if [ -n "$DEPS" ]; then STAMP_SH="$DEPS/source-stamp.sh"
+else STAMP_SH="$("$(cd "$(dirname "$0")" && pwd)/shared.sh" --resolve source-stamp.sh)"; fi
 # shellcheck source=/dev/null
-. "$("$(cd "$(dirname "$0")" && pwd)/shared.sh" --resolve source-stamp.sh)"
+. "$STAMP_SH"
 Q3_STAMP_EXCLUDES='.git/
 build/
 benchmarks/
@@ -66,8 +74,18 @@ SDL2_VER="${Q3_ARM64_SDL2_VER:-2.32.4}"
 SDL2_SHA256="${Q3_ARM64_SDL2_SHA256:-f15b478253e1ff6dac62257ded225ff4e7d0c5230204ac3450f1144ee806f934}"
 SDL12_URL="https://github.com/libsdl-org/sdl12-compat.git"
 SDL12_TAG="${Q3_ARM64_SDL12_TAG:-release-1.2.76}"
+# sha256 of github's archive tarball for that tag (offline mode only).
+SDL12_SHA256="${Q3_ARM64_SDL12_SHA256:-e889ac9c7e8a6bdfc31972bf1f1254b84882cb52931608bada62e8febbf0270b}"
 
-command -v cmake >/dev/null 2>&1 || { echo "build-arm64.sh: needs cmake" >&2; exit 1; }
+# No cmake on the Mac: use the one tarball the offline bundle carries.
+if ! command -v cmake >/dev/null 2>&1 && [ -n "$DEPS" ]; then
+  for _c in "$DEPS"/cmake-*-macos-universal.tar.gz; do
+    [ -f "$_c" ] || continue
+    mkdir -p "$PREFIX/cmake" && tar xzf "$_c" -C "$PREFIX/cmake" --strip-components=1
+    PATH="$PREFIX/cmake/CMake.app/Contents/bin:$PATH"
+  done
+fi
+command -v cmake >/dev/null 2>&1 || { echo "build-arm64.sh: needs cmake (or Q3_ARM64_DEPS with a cmake tarball)" >&2; exit 1; }
 [ "$(uname -m)" = "arm64" ] || {
   echo "build-arm64.sh: this must run on an Apple Silicon Mac (uname -m says $(uname -m))" >&2
   exit 1; }
@@ -85,7 +103,8 @@ if [ "$(cat "$PREFIX/.sdl2-built-from" 2>/dev/null)" != "$SDL2_WANT" ]; then
   if [ ! -d "$SRC" ]; then
     mkdir -p "$PREFIX/src"
     TGZ="$PREFIX/src/SDL2-$SDL2_VER.tar.gz"
-    curl -fsSL -o "$TGZ" "https://www.libsdl.org/release/SDL2-$SDL2_VER.tar.gz"
+    if [ -f "$DEPS/SDL2-$SDL2_VER.tar.gz" ]; then cp "$DEPS/SDL2-$SDL2_VER.tar.gz" "$TGZ"
+    else curl -fsSL -o "$TGZ" "https://www.libsdl.org/release/SDL2-$SDL2_VER.tar.gz"; fi
     echo "$SDL2_SHA256  $TGZ" | shasum -a 256 -c - >/dev/null || {
       echo "build-arm64.sh: $TGZ is not sha256 $SDL2_SHA256" >&2; rm -f "$TGZ"; exit 1; }
     tar xzf "$TGZ" -C "$PREFIX/src" && rm -f "$TGZ"
@@ -109,8 +128,15 @@ SDL12_WANT="sdl12-compat $SDL12_TAG arm64 $VMIN"
 if [ "$(cat "$PREFIX/.sdl12-built-from" 2>/dev/null)" != "$SDL12_WANT" ]; then
   echo "==> [1/3] building sdl12-compat $SDL12_TAG (arm64, macOS $VMIN)"
   SRC12="$PREFIX/src/sdl12-compat"
-  [ -d "$SRC12/.git" ] || git clone -q "$SDL12_URL" "$SRC12"
-  ( cd "$SRC12" && git fetch -q --tags && git checkout -q "$SDL12_TAG" )
+  if [ -f "$DEPS/sdl12-compat-$SDL12_TAG.tar.gz" ]; then
+    echo "$SDL12_SHA256  $DEPS/sdl12-compat-$SDL12_TAG.tar.gz" | shasum -a 256 -c - >/dev/null || {
+      echo "build-arm64.sh: sdl12-compat tarball is not sha256 $SDL12_SHA256" >&2; exit 1; }
+    rm -rf "$SRC12" && mkdir -p "$SRC12"
+    tar xzf "$DEPS/sdl12-compat-$SDL12_TAG.tar.gz" -C "$SRC12" --strip-components=1
+  else
+    [ -d "$SRC12/.git" ] || git clone -q "$SDL12_URL" "$SRC12"
+    ( cd "$SRC12" && git fetch -q --tags && git checkout -q "$SDL12_TAG" )
+  fi
   rm -rf "$SRC12/build-arm64"
   cmake -S "$SRC12" -B "$SRC12/build-arm64" \
     -DCMAKE_OSX_ARCHITECTURES=arm64 \

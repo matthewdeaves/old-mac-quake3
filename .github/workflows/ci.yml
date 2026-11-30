@@ -51,6 +51,8 @@ jobs:
         run: tests/test-make-app.sh
       - name: build-fat tail without file(1)
         run: tests/test-build-fat-tail.sh
+      - name: arm64 lease steps (fake ssh)
+        run: tests/test-lease-arm64.sh
       - name: Python tests (exit 77 means skipped)
         run: |
           for t in tests/*.py; do

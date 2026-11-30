@@ -1,0 +1,3 @@
+# ioquake3: the bundle ships no key binds; the default layout (WASD, arrows, SPACE jump, C crouch, CTRL and MOUSE1 fire, TAB scores, T chat) comes from default.cfg inside the player's own pak0.pk3.
+# Verified 2026-11-30 against the retail pak0.pk3 default.cfg and a saved q3config.cfg on the iMac G5. See docs/CONTROLS.md.
+@builtin	defaults come from the player's retail pak0.pk3 default.cfg (not in the DMG); verified against retail 1.32 pak0 on 2026-11-30

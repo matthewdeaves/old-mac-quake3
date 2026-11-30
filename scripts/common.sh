@@ -3,6 +3,7 @@
 # and res_guard.
 # Minimum macOS the arm64 (Apple Silicon) slice targets; build-arm64.sh and
 # build-gamedylibs.sh both read it.
+# shellcheck disable=SC2034 # read by build-arm64.sh and build-gamedylibs.sh, which source this file
 Q3_ARM64_MIN=11.0
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 

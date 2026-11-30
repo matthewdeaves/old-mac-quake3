@@ -154,8 +154,8 @@ Download the latest disk image from
 (`ioquake3-OldMac-<version>.dmg`), one image runs on Panther, Tiger, Lion and
 modern macOS.
 
-Open the `.dmg`, then drag everything out of that window -- `ioquake3.app`,
-`Fix Launch Problems.command`, and the `fix-support` folder -- together to
+Open the `.dmg`, then drag everything out of that window -- `ioquake3.app`
+and `Fix Launch Problems.command` -- together to
 wherever you want the game to live (an empty folder is easiest, e.g.
 `/Applications/Quake3`). On modern macOS, right-click
 **`Fix Launch Problems.command`** there and choose Open (once -- this app

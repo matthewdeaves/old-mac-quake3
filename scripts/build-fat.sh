@@ -179,4 +179,4 @@ fi
 
 echo "==> fat binary -> build/ioquake3-fat"
 echo "    architectures: $GOT"
-file "$OUT/ioquake3-fat" | sed 's/^/    /'
+command -v file >/dev/null 2>&1 && file "$OUT/ioquake3-fat" | sed 's/^/    /'  # informational only

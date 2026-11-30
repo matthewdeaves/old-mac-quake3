@@ -23,7 +23,7 @@ if [ ! -e "ioquake3.app" ]; then
 fi
 
 # The bug this script fixes (App Translocation silently running ioquake3.app
-# from a randomized sandbox path, cut off from its own id1/) was introduced in
+# from a randomized sandbox path, cut off from its own baseq3/) was introduced in
 # macOS 10.12 Sierra. Below that -- every PowerPC OS, and Intel through Lion --
 # it cannot happen, so running this would only ever be a no-op that looks like
 # it did something. Say so instead and stop, matching the user's own report,
@@ -97,20 +97,19 @@ if [ -x "$LSREGISTER" ]; then
 	done
 fi
 
-# Case-insensitive-safe (Quake data is traditionally shipped as uppercase
-# PAK0.PAK). Two real users hit "couldn't load gfx.wad" the same night with
-# no idea which folder the engine actually wanted (2026-09-02) -- say it
+# Quake III data is traditionally shipped with upper-case names (PAK0.PK3) and
+# the volume may be case-sensitive, so look for the common spellings. Say it
 # plainly, right here, the last thing before they try again.
 HAVE_PAK0=0
-for f in id1/pak0.pak id1/PAK0.PAK id1/Pak0.pak; do
+for f in baseq3/pak0.pk3 baseq3/PAK0.PK3 baseq3/Pak0.pk3 baseq3/pak0.PK3 baseq3/PAK0.pk3; do
 	[ -f "$f" ] && HAVE_PAK0=1 && break
 done
 if [ "$HAVE_PAK0" = 0 ]; then
 	echo
-	echo "*** No pak0.pak yet -- ioquake3.app will say \"couldn't load gfx.wad\" until you add it. ***"
-	echo "Put your Quake data here:"
-	echo "  $(pwd)/id1/pak0.pak              (shareware)"
-	echo "  $(pwd)/id1/pak0.pak + pak1.pak   (registered, from your own copy of the game)"
+	echo "*** No baseq3/pak0.pk3 yet -- ioquake3.app will not start a game until you add it. ***"
+	echo "Put your Quake III Arena data here:"
+	echo "  $(pwd)/baseq3/pak0.pk3                       (from your own copy of the game)"
+	echo "  $(pwd)/baseq3/pak1.pk3 ... pak8.pk3        (pak1-pak8 come from the 1.32 point release)"
 fi
 
 echo

@@ -139,17 +139,47 @@ echo "[make-dmg] bundle version verified: $STAMPED"
 STAGE=$(mktemp -d -t ioq3-dmg.XXXXXX)
 trap 'rm -rf "$STAGE"' EXIT
 IMG="$STAGE/img"                       # becomes the .dmg root
-mkdir -p "$IMG"
-cp -a "$APP_SRC" "$IMG/ioquake3.app"
+# The image window shows ONE folder to drag plus a README (old-mac-build-host
+# docs/release-page-standard.md): ioquake3/ holds the app, baseq3/ (default
+# binds and a "put your game files here" note), README.txt and CONTROLS.md.
+GAMEDIR="$IMG/ioquake3"
+mkdir -p "$GAMEDIR"
+cp -a "$APP_SRC" "$GAMEDIR/ioquake3.app"
 
-cp "$REPO_ROOT/docs/CONTROLS.md" "$IMG/CONTROLS.md"
+cp "$REPO_ROOT/docs/CONTROLS.md" "$GAMEDIR/CONTROLS.md"
 # Default binds: baseq3/autoexec.cfg (no game data; the player adds their paks beside it).
-mkdir -p "$IMG/baseq3"
-cp "$REPO_ROOT/scripts/bundle/baseq3-autoexec.cfg" "$IMG/baseq3/autoexec.cfg"
+mkdir -p "$GAMEDIR/baseq3"
+cp "$REPO_ROOT/scripts/bundle/baseq3-autoexec.cfg" "$GAMEDIR/baseq3/autoexec.cfg"
+cat > "$GAMEDIR/baseq3/PUT YOUR GAME FILES HERE.txt" <<'NOTE'
+Put your own Quake III Arena data files in this folder:
+  pak0.pk3   (from your retail CD, GOG or Steam copy of Quake III Arena)
+  pak1.pk3 ... pak8.pk3   (from the 1.32 point release; pak1-pak8 are optional for the base game)
+Use these exact lower-case names. This disk image ships no game data.
+NOTE
 
 cat > "$IMG/README.txt" <<EOF
-ioquake3 - OldMac fat build ($VERSION)
-======================================
+ioquake3 for old Macs - $VERSION
+================================
+
+Drag the "ioquake3" folder out of this window to /Applications. Everything is inside it;
+read the README.txt in that folder for the details.
+
+FIRST LAUNCH
+------------
+1. Drag the "ioquake3" folder out of this window to /Applications (or any folder you own).
+2. Put your own game data in its baseq3 folder: pak0.pk3 (from your retail CD, GOG or Steam
+   copy of Quake III Arena) and pak1.pk3 ... pak8.pk3 (from the 1.32 point release). Use these
+   exact lower-case names. This image ships NO game data.
+3. Double-click ioquake3.app. It starts fullscreen at your desktop's current resolution (no
+   video mode switch); G3 Macs start at a fixed 800x600 (640x480 on an unrecognised G3).
+   Alt-Enter toggles windowed.
+
+Default controls: ioquake3/CONTROLS.md
+EOF
+
+cat > "$GAMEDIR/README.txt" <<EOF
+ioquake3 for old Macs - $VERSION
+================================
 
 Your own pak0.pk3 ... pak8.pk3 go in the baseq3/ folder next to ioquake3.app.
 Default controls: CONTROLS.md.
@@ -175,20 +205,22 @@ the bytecode for a small speed-up (falls back to the bytecode automatically).
 
 FIRST LAUNCH
 ------------
-Drag everything out of this window - ioquake3.app, baseq3/ and CONTROLS.md - to wherever
-you want the game to live (an empty folder is easiest, e.g. ~/Applications/quake3).
-Add your own pak0.pk3 ... pak8.pk3 (this image ships NO game data) into the baseq3/ folder
-next to ioquake3.app, then double-click ioquake3.app.
+1. Drag the "ioquake3" folder out of the disk image window to /Applications (or any folder
+   you own).
+2. Put your own game data in its baseq3 folder: pak0.pk3 (from your retail CD, GOG or Steam
+   copy of Quake III Arena) and pak1.pk3 ... pak8.pk3 (from the 1.32 point release). Use these
+   exact lower-case names. This image ships NO game data.
+3. Double-click ioquake3.app. The app is signed with a Developer ID and notarised by Apple,
+   so modern macOS opens it normally; Panther, Tiger, Leopard and Lion predate Gatekeeper.
 Apple Silicon runs the native arm64 slice, and Core Duo / Core Solo Macs the i386 slice.
 
 Display: the game starts fullscreen at your desktop's current resolution (no video mode
 switch). The one exception is G3 Macs, which start at a fixed 800x600 set at startup (640x480 on an unrecognised G3). Alt-Enter
 toggles windowed. Default controls: CONTROLS.md.
 
-MANUAL INSTALL
---------------
-1. Drag ioquake3.app OUT of this window, to a folder that already contains
-   your Quake III "baseq3" directory.
+USING AN EXISTING QUAKE III INSTALL
+-----------------------------------
+1. Drag ioquake3.app to a folder that already contains your Quake III "baseq3" directory.
    e.g.  ~/Applications/quake3/ioquake3.app   alongside   ~/Applications/quake3/baseq3/
 2. Double-click ioquake3.app from THAT folder - not from this disk image.
 
@@ -260,7 +292,7 @@ RSYNC_EXTRA="$(rsync_extra "$DMG_HOST")"
 sign_staged_bundle() {
 	if command -v codesign >/dev/null 2>&1; then
 		echo "[make-dmg] ad-hoc code-signing the staged bundle"
-		SAPP="$IMG/ioquake3.app"
+		SAPP="$GAMEDIR/ioquake3.app"
 		find "$SAPP" -type f \( -name '*.dylib' -o -name '*.so' \) -not -path '*.framework/*' -print0 2>/dev/null \
 		  | while IFS= read -r -d '' f; do codesign --force --sign - "$f" >/dev/null 2>&1 || true; done
 		for fw in "$SAPP"/Contents/MacOS/*.framework "$SAPP"/Contents/Frameworks/*.framework; do
@@ -283,7 +315,7 @@ sign_staged_bundle() {
 }
 sign_staged_bundle
 
-VERIFY_FILES=$( cd "$IMG" && find ioquake3.app/Contents/MacOS \
+VERIFY_FILES=$( cd "$IMG" && find ioquake3/ioquake3.app/Contents/MacOS \
                   -type f \( -name 'ioquake3' -o -name '*.dylib' \) | LC_ALL=C sort )
 SRC_SUMS=$(cd "$IMG" && printf '%s\n' "$VERIFY_FILES" | while read -r f; do \
              [ -n "$f" ] || continue; \
@@ -322,7 +354,7 @@ package_and_verify() {
     # shipped image -- uses a set-bundle-bit copy sent beside img/ (not inside
     # it, so it is never shipped). Not fatal.
     rsync -a $RSYNC_EXTRA -e "ssh ${SSH_OPTS[*]}" "$REPO_ROOT/scripts/bundle/set-bundle-bit" "$DMG_HOST:$REMOTE/set-bundle-bit" || true
-    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "chmod +x '$REMOTE/set-bundle-bit'; '$REMOTE/set-bundle-bit' '$REMOTE/img/ioquake3.app'" || true
+    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "chmod +x '$REMOTE/set-bundle-bit'; '$REMOTE/set-bundle-bit' '$REMOTE/img/ioquake3/ioquake3.app'" || true
 
     # UDZO = zlib-compressed read-only image; widest compatibility incl. Panther. HFS+ on an Apple Partition Map
     # (SPUD) is explicit: never APFS/GPT (old-mac-build-host docs/notarization.md rule 7).

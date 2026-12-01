@@ -118,7 +118,6 @@ rm -f "$CFG"
 echo "[shot $HOST] capturing (1024x768 fullscreen, timedemo)"
 ssh "${SSH_OPTS[@]}" "$HOST" "
   if killall -TERM ioquake3 2>/dev/null; then sleep 2; fi
-  killall -KILL ioquake3 2>/dev/null || true
   sleep 1
   cd $REMOTE_DIR || exit 9"
 # Launch through the shared one-game guard (build-host#147, quake3#78).
@@ -135,7 +134,7 @@ ssh "${SSH_OPTS[@]}" "$HOST" "
     if ! kill -0 $GPID 2>/dev/null; then break; fi
     sleep 1; j=\$((j+1))
   done
-  killall -TERM ioquake3 2>/dev/null; sleep 2; killall -KILL ioquake3 2>/dev/null || true
+  killall -TERM ioquake3 2>/dev/null; sleep 2
   rm -f baseq3/autoshot.cfg
   ls baseq3/screenshots/*.jpg 2>/dev/null | wc -l | tr -d ' '"
 

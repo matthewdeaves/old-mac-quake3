@@ -7,3 +7,5 @@ Host-script helpers (parallel-bench, claim-self, `res_guard`, `gcc14_home`, `cla
 
 ## Installed artifact
 `scripts/release-check.sh` checks the release inputs described in `docs/RELEASE.md`. Use `docs/BUILD-COMMANDS.md` for installed smoke and `docs/BENCH-COMMANDS.md` for safebench.
+
+`tests/gate.sh` runs the hermetic suite plus `tests/test-standard.sh` (pin, shared.sh identical to the pin, controls.tsv, shims, no `--handoff`, release DMGs HFS+/SPUD) and shellcheck via docker; `scripts/push.sh` runs it before every push. A file outside the release path may carry `# std-dmg-exempt: <reason>`.

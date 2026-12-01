@@ -117,8 +117,8 @@ grep -q 'rsync .*--protocol=29' "$FAKE_CALLS" && ok "deploy: a 10.3 host gets --
 
 # ---- make-dmg.sh ----------------------------------------------------------
 # Expected sums of what the fake make-app stages: ioquake3 and the dylib.
-good_sums() { ( cd "$T/build/ioquake3.app" && for f in ioquake3.app/Contents/MacOS/ioquake3 ioquake3.app/Contents/MacOS/libSDL-1.2.0.dylib; do
-  printf '%s  %s\n' "$(md5sum "$T/build/ioquake3.app/${f#ioquake3.app/}" | cut -d' ' -f1)" "$f"; done ); }
+good_sums() { ( cd "$T/build/ioquake3.app" && for f in ioquake3/ioquake3.app/Contents/MacOS/ioquake3 ioquake3/ioquake3.app/Contents/MacOS/libSDL-1.2.0.dylib; do
+  printf '%s  %s\n' "$(md5sum "$T/build/ioquake3.app/${f#ioquake3/ioquake3.app/}" | cut -d' ' -f1)" "$f"; done ); }
 mkdir -p "$T/build/ioquake3.app"; "$T/scripts/make-app.sh"
 export FAKE_GOOD_SUMS="$T/good.sums"; good_sums > "$FAKE_GOOD_SUMS"
 dmg() { ( cd "$T" && RETRO_BENCH_LOCK=dmghost DMG_HOST=dmghost "$@" scripts/make-dmg.sh v9.9.9 2>&1 ); }

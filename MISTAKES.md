@@ -4,6 +4,9 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/MISTAKES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
+## 2026-12-01 A smoke ran the old v0.6.21 binary on a PowerPC Mac after the deploy failed
+During the v0.6.22 fleet install, the per-host script ran `deploy-dmg.sh` and then `smoke-dmg.sh` without checking the deploy result. On the iMac G5 the deploy failed (another port's idle claim held the host), so the smoke launched whatever was installed: v0.6.21, which has no deferred quit and is never to run on PowerPC. It quit by itself, but the rule was broken. A related slip in the same round: a job was requeued without first matching its container by command line, so its log was overwritten. Fix: the host script exits on a failed deploy (`DEPLOY_FAILED_NO_SMOKE`), then verifies the installed binary md5 against the stage before any smoke, then checks `baseq3/pak0.pk3` is over 400 MB before any launch (`SKIPPED_NO_GAME_DATA`), and treats "CLAIM LOST" as fatal. Never smoke after an unchecked deploy.
+
 ## 2026-11-30 The 7a52a379 `_exit` guard was a partial fix for signal-time teardown
 It added `if( com_quitting ) _exit( 1 )` to `Sys_SigHandler` after a G3 crash, but covered only a quit begun by `Com_Quit_f`, left TERM/INT/HUP tearing down inside the handler, and `_exit` with a fullscreen GL context held is the KILL-like exit `docs/adr/0009` warns wedges these drivers. The real fix is to never tear down in a signal handler (see BUGFIXES.md, same date).
 

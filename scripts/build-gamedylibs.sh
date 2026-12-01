@@ -78,8 +78,9 @@ build_slice() {
   local want="$SUBTYPE"
   echo "==> [$T] make game dylibs (ARCH=$ARCH)"
   ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd $PROJ_REMOTE
+  ${SDK_PREP:+$SDK_PREP || exit 1}
     PLATFORM=darwin ARCH=$ARCH make clean >/dev/null 2>&1 || true
-    PLATFORM=darwin ARCH=$ARCH CC='$CC' CFLAGS='$CPUFLAGS' \\
+    PLATFORM=darwin ARCH=$ARCH CC='$CC' CFLAGS=\"$CPUFLAGS\" \\
       BUILD_CLIENT=0 BUILD_SERVER=0 BUILD_GAME_SO=1 BUILD_GAME_QVM=0 BUILD_MISSIONPACK=0 \\
       USE_RENDERER_DLOPEN=0 USE_CURL=0 USE_OPENAL=0 USE_CODEC_VORBIS=0 USE_LOCAL_HEADERS=1 \\
       make -j2 >/dev/null 2>&1"

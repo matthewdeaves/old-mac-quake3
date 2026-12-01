@@ -46,7 +46,7 @@ The Developer ID flow is in old-mac-build-host `docs/notarization.md`. In short:
 ppc slices fails (fuse a stub Intel slice or ship it outside the bundle: the three `*ppc.dylib` game modules are this case).
 i386 and x86_64 slices must link against a 10.9 or later SDK with an honest SDK record (never `vtool`-edit the sdk field);
 arm64 needs an 11.0 or later SDK and a signature; dylib compatibility versions must not exceed what the slice's minos OS ships.
-Ad-hoc builds are not notarisable and ship as Classic-Mac DMGs (kept: `Fix Launch Problems.command`).
+Ad-hoc builds are not notarisable and ship as Classic-Mac DMGs.
 
 `scripts/notary-precheck.sh` runs on every DMG in `release-check.sh` and `publish-release.sh --yes`. The output is saved as
 `dist/<dmg-basename>.notary-precheck.txt` and attached to the release. A FAIL does not block an ad-hoc Classic-Mac release but is

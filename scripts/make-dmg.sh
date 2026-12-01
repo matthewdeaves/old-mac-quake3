@@ -142,19 +142,6 @@ IMG="$STAGE/img"                       # becomes the .dmg root
 mkdir -p "$IMG"
 cp -a "$APP_SRC" "$IMG/ioquake3.app"
 
-# One-click quarantine/App-Translocation fix (issue: the 2019 iMac DMG launch,
-# 2026-09-02). Fixes ioquake3.app IN PLACE wherever the user has dragged it
-# -- does not copy or install anything itself (reworked 2026-09-02 to match
-# quakespasm/alephone's convention, per the user's own direction: "the
-# command should come in the dmg to be run in same folder as the fat binary
-# etc."). fix-support/ ships VISIBLE (no leading dot) so a plain "drag
-# everything out of this window" gesture carries it along with the app and
-# the command file -- a hidden dir would silently get left behind on the
-# image by that gesture and break the fix on next run.
-mkdir -p "$IMG/fix-support"
-cp "$REPO_ROOT/scripts/bundle/set-bundle-bit"       "$IMG/fix-support/set-bundle-bit"
-cp "$REPO_ROOT/scripts/bundle/Fix Launch Problems.command" "$IMG/Fix Launch Problems.command"
-chmod +x "$IMG/fix-support/set-bundle-bit" "$IMG/Fix Launch Problems.command"
 cp "$REPO_ROOT/docs/CONTROLS.md" "$IMG/CONTROLS.md"
 # Default binds: baseq3/autoexec.cfg (no game data; the player adds their paks beside it).
 mkdir -p "$IMG/baseq3"
@@ -164,9 +151,8 @@ cat > "$IMG/README.txt" <<EOF
 ioquake3 - OldMac fat build ($VERSION)
 ======================================
 
-On macOS 10.12+ (incl. Apple Silicon), if the game can't find its data or won't open,
-run "Fix Launch Problems.command" once (see FIRST LAUNCH below). Your own pak0.pk3 ... pak8.pk3
-go in the baseq3/ folder next to ioquake3.app. Default controls: CONTROLS.md.
+Your own pak0.pk3 ... pak8.pk3 go in the baseq3/ folder next to ioquake3.app.
+Default controls: CONTROLS.md.
 
 A single universal build of ioquake3 (SDL 1.2 baseline) for vintage Macs:
   • PowerPC G3  (ppc750)   - Mac OS X 10.3.9 Panther or later
@@ -189,33 +175,22 @@ the bytecode for a small speed-up (falls back to the bytecode automatically).
 
 FIRST LAUNCH
 ------------
-Drag everything out of this window - ioquake3.app and "Fix Launch Problems.command" -
-to wherever you want the game to live (an empty folder is easiest, e.g. ~/Applications/quake3).
-Add your own pak0.pk3 ... pak8.pk3 (this image ships NO game data) into a baseq3/ folder
+Drag everything out of this window - ioquake3.app, baseq3/ and CONTROLS.md - to wherever
+you want the game to live (an empty folder is easiest, e.g. ~/Applications/quake3).
+Add your own pak0.pk3 ... pak8.pk3 (this image ships NO game data) into the baseq3/ folder
 next to ioquake3.app, then double-click ioquake3.app.
-
-If it can't find its data, or does nothing at all: open that folder, right-click
-"Fix Launch Problems.command" and choose Open (once - this app isn't Developer ID signed,
-so any unsigned script needs one right-click-Open bypass instead of a plain
-double-click), then try ioquake3.app again. This happens on macOS 10.12 Sierra and later,
-where a quarantined app can run from a random sandboxed copy of itself and so cannot see
-baseq3/ next to it. Not needed before 10.12; the script checks the OS version. Doing it by
-hand from inside that folder is:  xattr -dr com.apple.quarantine .
 Apple Silicon runs the native arm64 slice, and Core Duo / Core Solo Macs the i386 slice.
 
 Display: the game starts fullscreen at your desktop's current resolution (no video mode
 switch). The one exception is G3 Macs, which start at a fixed 800x600 set at startup (640x480 on an unrecognised G3). Alt-Enter
 toggles windowed. Default controls: CONTROLS.md.
 
-MANUAL INSTALL (if you'd rather not run a script)
---------------------------------------------------
+MANUAL INSTALL
+--------------
 1. Drag ioquake3.app OUT of this window, to a folder that already contains
    your Quake III "baseq3" directory.
    e.g.  ~/Applications/quake3/ioquake3.app   alongside   ~/Applications/quake3/baseq3/
 2. Double-click ioquake3.app from THAT folder - not from this disk image.
-On Panther/Tiger/Leopard/Lion this just works. On modern macOS, right-click
-ioquake3.app and choose Open the first time instead of double-clicking, or
-use Fix Launch Problems.command above.
 
 The app finds baseq3 in the folder that CONTAINS the .app (it strips its own
 bundle path), so keep the .app next to baseq3/.
@@ -344,11 +319,10 @@ package_and_verify() {
     # Same root cause as why deploy-dmg.sh/deploy.sh already need their own
     # post-transfer set-bundle-bit call. Running it here, remotely, right
     # before hdiutil packages $REMOTE/img, is what actually survives into the
-    # shipped image -- uses the fix-support/set-bundle-bit copy that rsync
-    # just carried over as part of img/, no separate transfer needed. Not
-    # fatal: Fix Launch Problems.command's own runtime step is still the
-    # fallback if this ever silently does nothing.
-    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "'$REMOTE/img/fix-support/set-bundle-bit' '$REMOTE/img/ioquake3.app'; rm -rf '$REMOTE/img/fix-support'" || true
+    # shipped image -- uses a set-bundle-bit copy sent beside img/ (not inside
+    # it, so it is never shipped). Not fatal.
+    rsync -a $RSYNC_EXTRA -e "ssh ${SSH_OPTS[*]}" "$REPO_ROOT/scripts/bundle/set-bundle-bit" "$DMG_HOST:$REMOTE/set-bundle-bit" || true
+    ssh "${SSH_OPTS[@]}" "$DMG_HOST" "chmod +x '$REMOTE/set-bundle-bit'; '$REMOTE/set-bundle-bit' '$REMOTE/img/ioquake3.app'" || true
 
     # UDZO = zlib-compressed read-only image; widest compatibility incl. Panther. HFS+ on an Apple Partition Map
     # (SPUD) is explicit: never APFS/GPT (old-mac-build-host docs/notarization.md rule 7).

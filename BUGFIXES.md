@@ -4,6 +4,9 @@ Search by date or ticket; newest records first.
 Archive: `docs/archive/BUGFIXES.md` contains the verbatim detailed accounts.
 Dates added to undated accounts identify their recorded evidence or first Git record, not a newly inferred incident date.
 
+## 2026-12-01 `Fix Launch Problems.command` removed from the DMG
+Matt tested notarised builds on Apple Silicon: the app finds its data without the helper, so it no longer ships. The DMG, its README.txt and the repo README install steps are now: drag the folder out, add the data, double-click the app. `fix-support/` (it held only `set-bundle-bit` for the helper) is no longer shipped either; `make-dmg.sh` still sets the Finder bundle bit on the app, sending the tool beside the image instead of inside it. `scripts/dmg-port.conf` keeps both names as optional OWNED entries so deploys remove them from existing installs.
+
 ## 2026-12-01 Notarisation findings: HFS+/APM disk image, and PowerPC-only game dylibs need stub slices
 Notarising the 0.6.22 DMG surfaced two things. (1) The disk image has to be a classic single-partition HFS+ image (`Apple_HFS`, no APFS, no GPT) so it mounts on every supported macOS from 10.3.9 and passes the notary service; check with `7z l` before any fleet work. (2) `baseq3/cgameppc.dylib`, `qagameppc.dylib` and `uippc.dylib` are PowerPC-only Mach-O files, which breaks Gatekeeper and the notary ticket. PlayBook added x86_64 and arm64 stub slices to those three (never loaded by the game); their PowerPC slices stay code-identical to the signed build and only the signature blob changes, so compare content before the code signature, not whole-slice hashes. Also: the arm64 slice of the main executable is signed without allow-unsigned-executable-memory (Intel and PowerPC keep it). Source unchanged at 0ff04ad3.
 

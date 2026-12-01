@@ -90,8 +90,17 @@ claim_build_host() {
 # slice on the Apple toolchain (gcc-4.0 for PowerPC, clang for Intel). The one
 # table build.sh and build-gamedylibs.sh share; build.sh overrides CC, SDK and
 # CPUFLAGS where the GCC 14 cross-compiler is installed. Returns 2 if unknown.
+# shellcheck disable=SC2016  # $HOME is expanded by the build host's shell, not here
+INTEL_SDK='$HOME/local/sdks/MacOSX10.10.sdk'
+# shellcheck disable=SC2016
+INTEL_CC='/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang'
+# shellcheck disable=SC2016
+INTEL_OVL='$HOME/oldmac/quake3/sdk1010-ovl'
+# shellcheck disable=SC2016
+INTEL_SDK_PREP='mkdir -p "$HOME/oldmac/quake3/sdk1010-ovl/Foundation" && sed "s/^\(#define NS_RETURNS_INNER_POINTER\).*/\1/" "$HOME/local/sdks/MacOSX10.10.sdk/System/Library/Frameworks/Foundation.framework/Headers/NSObjCRuntime.h" > "$HOME/oldmac/quake3/sdk1010-ovl/Foundation/NSObjCRuntime.h"'
 # shellcheck disable=SC2034  # the sourcing script reads these
 slice_flags() {
+	SDK_PREP=
 	case "$1" in
 	g3)   ARCH=ppc; CC=/usr/bin/gcc-4.0; SDK=/Developer/SDKs/MacOSX10.3.9.sdk; VMIN=10.3; SUBTYPE=ppc750
 	      # -arch ppc750 stamps subtype 9 and leaves __ALTIVEC__ undefined: no vector code for the G3.
@@ -99,10 +108,17 @@ slice_flags() {
 	g4)   ARCH=ppc; CC=/usr/bin/gcc-4.0; SDK=/Developer/SDKs/MacOSX10.3.9.sdk; VMIN=10.3; SUBTYPE=ppc7400
 	      # -isystem: <altivec.h> is a compiler header and -isysroot hides it.
 	      CPUFLAGS="-isysroot $SDK -arch ppc7400 -mcpu=7400 -faltivec -mtune=7450 -mmacosx-version-min=$VMIN -O3 -isystem /usr/lib/gcc/powerpc-apple-darwin10/4.0.1/include" ;;
-	lion) ARCH=x86_64; CC=/usr/bin/clang; SDK=; VMIN=10.6; SUBTYPE=x86_64
-	      CPUFLAGS="-arch x86_64 -mmacosx-version-min=$VMIN -O3 -Qunused-arguments" ;;
-	i386) ARCH=x86; CC=/usr/bin/clang; SDK=; VMIN=10.4; SUBTYPE=i386
-	      CPUFLAGS="-arch i386 -mmacosx-version-min=$VMIN -O3 -Qunused-arguments" ;;
+	# Intel: the real MacOSX10.10.sdk on the build host, linked by Xcode 4.6's clang 4.2 and
+	# ld64-136, so each slice carries an honest version command (sdk 10.10) for Developer ID
+	# notarisation; the floors (VMIN) are unchanged. $HOME is the build host's: the remote
+	# shell expands it. INTEL_SDK_PREP (run there first) writes the shadow NSObjCRuntime.h:
+	# clang 4.2 cannot parse the 10.10 Foundation headers (NS_RETURNS_INNER_POINTER on
+	# @property, an ARC-only macro; this code is not ARC). The SDK itself is never edited.
+	# BUGFIXES.md "Notarisation: Intel slices against the 10.10 SDK".
+	lion) ARCH=x86_64; CC="$INTEL_CC"; SDK="$INTEL_SDK"; SDK_PREP="$INTEL_SDK_PREP"; VMIN=10.6; SUBTYPE=x86_64
+	      CPUFLAGS="-arch x86_64 -isysroot $SDK -mmacosx-version-min=$VMIN -I$INTEL_OVL -O3 -Qunused-arguments" ;;
+	i386) ARCH=x86; CC="$INTEL_CC"; SDK="$INTEL_SDK"; SDK_PREP="$INTEL_SDK_PREP"; VMIN=10.4; SUBTYPE=i386
+	      CPUFLAGS="-arch i386 -isysroot $SDK -mmacosx-version-min=$VMIN -I$INTEL_OVL -O3 -Qunused-arguments" ;;
 	*) return 2 ;;
 	esac
 }

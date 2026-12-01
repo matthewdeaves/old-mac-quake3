@@ -92,9 +92,10 @@ echo "==> [$TARGET] make on $BUILD_HOST (ARCH=$ARCH CC=$CC min=$VMIN)"
 # separate renderer_*.dylib). Make also builds rend2 executables; this script
 # selects GL1 for legacy GPUs. build-arm64.sh selects rend2 for Apple Silicon.
 ssh "${SSH_OPTS[@]}" "$BUILD_HOST" "cd $PROJ_REMOTE
+  ${SDK_PREP:+$SDK_PREP || exit 1}
   PLATFORM=darwin ARCH=$ARCH make clean >/dev/null 2>&1 || true
   PLATFORM=darwin ARCH=$ARCH CC='$CC' \\
-    CFLAGS='$CPUFLAGS' \\
+    CFLAGS=\"$CPUFLAGS\" \\
     BUILD_CLIENT=1 BUILD_SERVER=0 BUILD_GAME_SO=0 BUILD_GAME_QVM=0 \\
     USE_RENDERER_DLOPEN=0 \\
     USE_CURL=0 USE_OPENAL=0 USE_CODEC_VORBIS=0 USE_LOCAL_HEADERS=1 \\

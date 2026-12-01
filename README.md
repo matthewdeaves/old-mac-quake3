@@ -33,12 +33,11 @@ No game data is in the DMG.
 
 ## Install
 
-1. Open the DMG and drag the `ioquake3` folder to `/Applications` (or any folder you own). It holds `ioquake3.app`, `baseq3/` (with `autoexec.cfg`, the default binds), `Fix Launch Problems.command` and `CONTROLS.md`.
+1. Open the DMG and drag the `ioquake3` folder to `/Applications` (or any folder you own). It holds `ioquake3.app`, `baseq3/` (with `autoexec.cfg`, the default binds) and `CONTROLS.md`.
 2. Put the game data in its `baseq3/` folder.
-3. On macOS 10.12 or later, right-click `Fix Launch Problems.command` and choose Open, once. It clears the download quarantine flag on the whole folder; without that, App Translocation hides `baseq3/` from the app. Manual equivalent: `xattr -dr com.apple.quarantine <folder>`. If macOS still blocks the app: System Settings > Privacy & Security > Open Anyway.
-4. Double-click `ioquake3.app`.
+3. Double-click `ioquake3.app`.
 
-Keep the folder out of the Desktop, Documents and Downloads: macOS asks about access to those at every launch of an app it cannot identify consistently. The helper is not needed on 10.3.9 to 10.7.
+Keep the folder out of the Desktop, Documents and Downloads: macOS asks about access to those at every launch of an app it cannot identify consistently.
 
 ## Controls and fullscreen
 

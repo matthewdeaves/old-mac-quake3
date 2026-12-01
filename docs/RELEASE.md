@@ -36,8 +36,22 @@ one.
 4. **Gate.** `scripts/release-check.sh <version> <machines...>`, interactively.
 5. **Screenshots**, if the renderer changed: `scripts/screenshot.sh`.
 6. **Tag and publish.** `scripts/publish-release.sh <version>` prints the
-   plan (dry run); `--yes` uploads and prunes. Only the newest release per
+   plan (dry run); `--yes` runs the notarisation precheck, uploads (DMG plus precheck output) and prunes. Only the newest release per
    stream (app `vX.Y.Z`, server `server-vX.Y.Z`) is kept on GitHub.
+
+## Notarisation and the precheck
+
+The Developer ID flow is in old-mac-build-host `docs/notarization.md`. In short: PlayBook signs on Matt's Mac
+(Developer ID, hardened runtime, timestamp; no certificates on build hosts or VMs). A Mach-O inside the bundle with only
+ppc slices fails (fuse a stub Intel slice or ship it outside the bundle: the three `*ppc.dylib` game modules are this case).
+i386 and x86_64 slices must link against a 10.9 or later SDK with an honest SDK record (never `vtool`-edit the sdk field);
+arm64 needs an 11.0 or later SDK and a signature; dylib compatibility versions must not exceed what the slice's minos OS ships.
+Ad-hoc builds are not notarisable and ship as Classic-Mac DMGs (kept: `Fix Launch Problems.command`).
+
+`scripts/notary-precheck.sh` runs on every DMG in `release-check.sh` and `publish-release.sh --yes`. The output is saved as
+`dist/<dmg-basename>.notary-precheck.txt` and attached to the release. A FAIL does not block an ad-hoc Classic-Mac release but is
+printed, noted in the release notes ("not notarisable as is"), and such a release must never be handed to PlayBook. It needs 7z:
+on a host without it, run the scripts inside `oldmac-tools:local` (`docker run --rm --init`).
 
 ## What the gate checks
 

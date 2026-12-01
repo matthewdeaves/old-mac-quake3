@@ -350,10 +350,11 @@ package_and_verify() {
     # fallback if this ever silently does nothing.
     ssh "${SSH_OPTS[@]}" "$DMG_HOST" "'$REMOTE/img/fix-support/set-bundle-bit' '$REMOTE/img/ioquake3.app'; rm -rf '$REMOTE/img/fix-support'" || true
 
-    # UDZO = zlib-compressed read-only image; widest compatibility incl. Panther.
+    # UDZO = zlib-compressed read-only image; widest compatibility incl. Panther. HFS+ on an Apple Partition Map
+    # (SPUD) is explicit: never APFS/GPT (old-mac-build-host docs/notarization.md rule 7).
     ssh "${SSH_OPTS[@]}" "$DMG_HOST" "rm -f '$REMOTE/out.dmg' && \
       hdiutil create -volname '$VOLNAME' -srcfolder '$REMOTE/img' \
-        -ov -format UDZO '$REMOTE/out.dmg' && \
+        -ov -format UDZO -fs HFS+ -layout SPUD '$REMOTE/out.dmg' && \
       hdiutil verify '$REMOTE/out.dmg' >/dev/null"
 
     # md5 the binaries INSIDE the finished image (mount -> hash -> detach). Mount
@@ -401,12 +402,7 @@ LCL_DMG_MD5=$(md5sum "$OUT" | cut -d' ' -f1)
 ssh "${SSH_OPTS[@]}" "$DMG_HOST" "rm -rf '$REMOTE'" 2>/dev/null || true
 
 # Controls gate: the DMG must ship working keyboard and mouse defaults
-# (old-mac-build-host docs/controls-gate.md). Skipped with a note only while the
-# pinned shared scripts predate check-controls.sh; a pin bump makes it fatal.
-if scripts/shared.sh --resolve check-controls.sh >/dev/null 2>&1; then
-  "$(dirname "$0")/check-controls.sh" "$OUT" || { echo "[make-dmg] FATAL: controls gate failed for $OUT" >&2; exit 1; }
-else
-  echo "[make-dmg] note: pinned shared scripts predate check-controls.sh; controls gate skipped" >&2
-fi
+# (old-mac-build-host docs/controls-gate.md). Fatal: a failing DMG is not published.
+"$(dirname "$0")/check-controls.sh" "$OUT" || { echo "[make-dmg] FATAL: controls gate failed for $OUT" >&2; exit 1; }
 echo "[make-dmg] OK — $OUT (contents verified byte-identical to source)"
 ls -lh "$OUT"

@@ -17,6 +17,8 @@ cp "$ROOT/scripts/plist-string.sh" "$T/scripts/"
 cp -R "$ROOT/scripts/bundle" "$T/scripts/bundle"
 # The controls gate itself is tested in old-mac-build-host; the fixture DMG is not a real image.
 printf '#!/bin/sh\nexit 0\n' > "$T/scripts/check-controls.sh" && chmod +x "$T/scripts/check-controls.sh"
+# notary-precheck is tested in old-mac-build-host; a FAIL verdict (exit 1) must not fail release-check.
+printf '#!/bin/sh\necho "stub precheck for $1"\nexit 1\n' > "$T/scripts/notary-precheck.sh" && chmod +x "$T/scripts/notary-precheck.sh"
 git -C "$T" init -q . && git -C "$T" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 echo sdl > "$T/code/libs/macosx/libSDL-1.2.0.dylib"
 
@@ -144,6 +146,7 @@ out="$(cd "$T" && env -u RETRO_BENCH_LOCK -u DMG_HOST FAKE_BUSY=dmghost DMG_HOST
 echo dmg > "$T/dist/ioquake3-OldMac-v9.9.9.dmg"
 rc_of() { ( cd "$T" && env "$@" RELEASE_CHECK_ASSUME_CLICKED=1 scripts/release-check.sh v9.9.9 hostA >"$T/rc.out" 2>&1 ); echo $?; }
 rc="$(rc_of FAKE_INSTALLED=v9.9.9)"
+grep -q "notary-precheck FAIL" "$T/rc.out" && [ -f "$T/dist/ioquake3-OldMac-v9.9.9.notary-precheck.txt" ] && ok "release-check: precheck output saved next to the dmg, FAIL only warns" || bad "release-check precheck output"
 [ "$rc" = 0 ] && ok "release-check: a good install passes" || { bad "release-check good rc=$rc"; cat "$T/rc.out"; }
 rc="$(rc_of FAKE_INSTALLED=v0.0.1)"
 [ "$rc" = 1 ] && grep -q "has 'v0.0.1', expected v9.9.9" "$T/rc.out" && ok "release-check: a wrong installed version fails" || bad "release-check wrong version rc=$rc"

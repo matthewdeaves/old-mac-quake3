@@ -96,6 +96,20 @@ else
   fail "no build/ioquake3-fat"
 fi
 
+# ---- 2b. notarisation precheck (old-mac-build-host docs/notarization.md) --
+# Output is saved next to the DMG and must be attached to the draft (publish-release.sh does that). A FAIL is
+# not a gate failure for an ad-hoc Classic-Mac release, but such a release must never be handed to PlayBook.
+# Needs 7z: on a host without it, run this script inside oldmac-tools:local (docker run --rm --init).
+if [ -f "$DMG" ]; then
+  PRECHECK_TXT="${DMG%.dmg}.notary-precheck.txt"
+  "$HERE/notary-precheck.sh" "$DMG" > "$PRECHECK_TXT" 2>&1; rc=$?
+  case "$rc" in
+    0) pass "notary-precheck PASS (output: $PRECHECK_TXT)" ;;
+    1) warn "notary-precheck FAIL: not notarisable as is; Classic-Mac release only, never hand to PlayBook (see $PRECHECK_TXT)" ;;
+    *) warn "notary-precheck did not run (exit $rc; needs 7z, run in oldmac-tools:local): do not hand to PlayBook (see $PRECHECK_TXT)" ;;
+  esac
+fi
+
 # ---- 3. no debug readouts left on in the shipped configs ------------------
 # A release should not open with a frame counter in the corner. This is a
 # grep rather than a runtime check because the configs ARE the shipped state.

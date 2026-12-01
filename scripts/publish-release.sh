@@ -52,6 +52,26 @@ if [ "$STREAM" = app ]; then
   [ -f "$DMG" ] || { echo "publish-release.sh: no $DMG - run scripts/make-dmg.sh $VERSION on a Tiger G4" >&2; exit 1; }
   ASSETS=("$DMG")
   TITLE="ioquake3 OldMac $VERSION"
+  # Notarisation precheck (old-mac-build-host docs/notarization.md): the full output is saved next to the DMG and
+  # attached to the release. A FAIL does not block an ad-hoc Classic-Mac release, but it is printed loudly, noted in
+  # the notes, and a release like that must never be handed to PlayBook. The script needs 7z: run this under
+  # oldmac-tools:local (docker run --rm --init) on a host without 7z; with none, the precheck is recorded as not run.
+  PRECHECK_TXT="${DMG%.dmg}.notary-precheck.txt"
+  PRECHECK_NOTE=""
+  if [ "$CONFIRM" = 1 ]; then
+    "$HERE/notary-precheck.sh" "$DMG" > "$PRECHECK_TXT" 2>&1; rc=$?
+    cat "$PRECHECK_TXT"
+    case "$rc" in
+      0) ;;
+      1) PRECHECK_NOTE="Not notarisable as is: notary-precheck FAIL, see the attached $(basename "$PRECHECK_TXT"). Classic-Mac (ad-hoc) release only; do not hand to PlayBook."
+         echo "publish-release.sh: WARNING: $PRECHECK_NOTE" >&2 ;;
+      *) PRECHECK_NOTE="notary-precheck did not run (exit $rc: no 7z or usage error), see the attached $(basename "$PRECHECK_TXT"). Do not hand to PlayBook until it has."
+         echo "publish-release.sh: WARNING: $PRECHECK_NOTE" >&2 ;;
+    esac
+    ASSETS+=("$PRECHECK_TXT")
+  else
+    echo "publish-release.sh: --yes will run scripts/notary-precheck.sh on the DMG and attach its output (needs 7z; use oldmac-tools:local)"
+  fi
 else
   # The TAG carries the server- prefix but the TARBALL does not:
   # tag server-v0.6.3 ships quake3-server-v0.6.3-linux-x86_64.tar.gz. Checked
@@ -138,7 +158,8 @@ if gh release view "$VERSION" -R "$REPO" >/dev/null 2>&1; then
   gh release upload "$VERSION" "${ASSETS[@]}" -R "$REPO" --clobber
 else
   echo "==> creating release $VERSION"
-  gh release create "$VERSION" "${ASSETS[@]}" -R "$REPO" --title "$TITLE" --generate-notes
+  gh release create "$VERSION" "${ASSETS[@]}" -R "$REPO" --title "$TITLE" --generate-notes \
+    ${PRECHECK_NOTE:+--notes "$PRECHECK_NOTE"}
 fi
 
 for t in "${PRUNE[@]}"; do

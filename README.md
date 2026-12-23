@@ -1,75 +1,87 @@
-# ioquake3: old-Mac port
+# Quake III Arena for old Macs
 
-[ioquake3](https://ioquake3.org/) (Quake III Arena) as one `ioquake3.app` for PowerPC, Intel and Apple Silicon Macs, from Mac OS X 10.3.9 Panther to current macOS. It is built on ioquake3's last SDL 1.2 commit. At launch it applies a per-machine `autoexec` chosen by CPU slice, GPU, Mac model and OS.
+![Quake III Arena on an iMac G5](docs/images/readme/quake3-3.jpg)
 
-## Latest release
+Quake III Arena for PowerPC, Intel and Apple Silicon Macs, from Mac OS X 10.3.9 Panther to today's macOS. It is one app built on [ioquake3](https://ioquake3.org/), and it picks settings to suit the Mac it is running on.
 
-[Latest release](https://github.com/matthewdeaves/old-mac-quake3/releases/latest), disk image `ioquake3-<version>-Classic-Mac.dmg`. One DMG covers every supported Mac.
+## Download
 
-The notarised 0.6.22 re-cut and later releases are signed with a Developer ID and notarised by Apple. Earlier builds are ad-hoc signed only.
+**[Get the latest release](https://github.com/matthewdeaves/old-mac-quake3/releases/latest)** and pick `ioquake3-<version>-Classic-Mac.dmg`.
 
-## Supported Macs
+The one disk image works on every Mac listed below. It is signed and notarised by Apple, so it opens normally on new Macs too.
 
-One binary with five slices. The CPU alone selects the slice, so a Mac whose OS is older than its slice needs will not launch it.
+## Which Macs
 
-| CPU | Slice | OS needed |
-|---|---|---|
-| G3 | `ppc750` | Mac OS X 10.3.9 or later |
-| G4 and G5 | `ppc7400` (AltiVec) | Mac OS X 10.3.9 or later |
-| Intel 32-bit only (Core Solo / Duo) | `i386` | Mac OS X 10.4 to 10.6.8 |
-| Intel 64-bit | `x86_64` | Mac OS X 10.6 or later |
-| Apple Silicon | `arm64` | macOS 11 or later |
+| Mac | System |
+|---|---|
+| PowerPC G3, G4 and G5 | Mac OS X 10.3.9 or later |
+| 32-bit Intel (Core Solo, Core Duo) | Mac OS X 10.4 to 10.6.8 |
+| 64-bit Intel | Mac OS X 10.6 or later |
+| Apple Silicon (M1 and later) | macOS 11 or later |
 
-The `i386` slice has run only under `arch -i386` on a 64-bit Intel Mac (Snow Leopard); no 32-bit-only Intel Mac is in the fleet. Since 0.6.23 every Intel slice is built against the Mac OS X 10.10 SDK with the same minimum OS (10.4 for `i386`, 10.6 for `x86_64`), so each records an honest SDK version for notarisation. A G4 on Panther has not been run on hardware. PowerPC and Intel slices use SDL 1.2 and the GL1 renderer. The `arm64` slice uses `sdl12-compat` over a bundled SDL 2.32.4 and runs rend2 (`docs/adr/0017`).
-
-## Game data
-
-Your own Quake III Arena data goes in the `baseq3` folder next to `ioquake3.app`, with lower case names:
-
-- `pak0.pk3` from a retail CD, GOG or Steam copy
-- `pak1.pk3` to `pak8.pk3` from the 1.32 point release
-
-No game data is in the DMG.
+What has been tested on real Macs is in [docs/SUPPORT.md](docs/SUPPORT.md).
 
 ## Install
 
-1. Open the DMG and drag the `ioquake3` folder to `/Applications` (or any folder you own). It holds `ioquake3.app`, `baseq3/` (with `autoexec.cfg`, the default binds) and `CONTROLS.md`.
-2. Put the game data in its `baseq3/` folder.
-3. Double-click `ioquake3.app`.
+1. Open the disk image and drag the `ioquake3` folder to Applications.
+2. Copy your Quake III data into the `baseq3` folder inside it. File names must be lower case.
+   - `pak0.pk3` from your CD, GOG or Steam copy
+   - `pak1.pk3` to `pak8.pk3` from the 1.32 update
+3. Open `ioquake3.app`.
 
-Keep the folder out of the Desktop, Documents and Downloads: macOS asks about access to those at every launch of an app it cannot identify consistently.
+The game data is not included.
 
-## Controls and fullscreen
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/readme/quake3-1.jpg" alt="Power Mac G4"><br>Power Mac G4</td>
+<td width="50%"><img src="docs/images/readme/quake3-2.jpg" alt="Blue and white Power Mac G3, Panther"><br>Blue and white Power Mac G3, Panther</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/readme/quake3-5.jpg" alt="G4 Mac mini, Tiger"><br>G4 Mac mini, Tiger</td>
+<td width="50%"><img src="docs/images/readme/quake3-4.jpg" alt="iMac G5"><br>iMac G5</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/readme/quake3-6.jpg" alt="G4 Mac mini, Tiger"><br>G4 Mac mini, Tiger</td>
+<td width="50%"><img src="docs/images/readme/quake3-7.jpg" alt="G4 Mac mini, Tiger"><br>G4 Mac mini, Tiger</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/readme/quake3-8.jpg" alt="Intel Mac mini, Lion"><br>Intel Mac mini, Lion</td>
+<td width="50%"><img src="docs/images/readme/quake3-g5.jpg" alt="Power Mac G5"><br>Power Mac G5</td>
+</tr>
+</table>
+
+## Controls
 
 | Action | Keys |
 |---|---|
-| Move | W / S, UP / DOWN |
-| Strafe | A / D |
-| Turn | LEFT / RIGHT, mouse |
-| Jump / crouch | SPACE / C |
-| Fire | MOUSE1, CTRL |
-| Strafe modifier | MOUSE2, ALT |
-| Zoom | MOUSE3 |
-| Run / walk | SHIFT |
-| Weapons | 1-9, 0, mouse wheel, `[` `]` |
-| Scores / chat | TAB / T |
-| Vote yes / no | F1 / F2 |
-| Menu / console | ESC / `` ` `` or `~` |
+| Move and strafe | W A S D |
+| Look | Mouse |
+| Fire | Left mouse button, Ctrl |
+| Zoom | Middle mouse button |
+| Jump, crouch | Space, C |
+| Weapons | 1 to 0, mouse wheel |
+| Scores, chat | Tab, T |
+| Full screen or window | Alt-Enter |
+| Menu, console | Esc, `` ` `` |
 
-Mouse look is on and not inverted. Rebind in Setup > Controls. The full list is in [`docs/CONTROLS.md`](docs/CONTROLS.md).
+You can change these in Setup > Controls. The full list is in [docs/CONTROLS.md](docs/CONTROLS.md).
 
-The game starts fullscreen at the desktop's current resolution, without a video mode switch. The exception is the G3, which starts at a fixed 800x600. Alt-Enter toggles windowed.
+The game starts full screen at your desktop's resolution, or 800x600 on a G3.
 
-## Dedicated server
+## Running a server
 
-A headless Linux server (x86_64 and aarch64, glibc 2.31 or newer) builds from the same tree and is released separately as `server-v*`. It ships no game data. Read [`server/README.md`](server/README.md) before exposing it: an open server answers unauthenticated status queries with a larger reply and can be used to reflect traffic.
+There is a Linux server too. Read [server/README.md](server/README.md) before you put one on the internet.
 
-## Build
+## Building it yourself
 
-See [`docs/BUILD-COMMANDS.md`](docs/BUILD-COMMANDS.md), [`docs/BUILD-FACTS.md`](docs/BUILD-FACTS.md) and [`docs/RELEASE.md`](docs/RELEASE.md).
+See [docs/BUILD-COMMANDS.md](docs/BUILD-COMMANDS.md), [docs/BUILD-FACTS.md](docs/BUILD-FACTS.md) and [docs/RELEASE.md](docs/RELEASE.md).
 
-## License
+## Licence and credits
 
-GPL-2.0, see [`COPYING.txt`](COPYING.txt). Credit: [ioquake3](https://github.com/ioquake/ioq3) and id Software's Quake III Arena engine. The upstream readme is preserved in [`README`](README).
+GPL-2.0: see [COPYING.txt](COPYING.txt). Thanks to id Software and the [ioquake3](https://github.com/ioquake/ioq3) project, whose own readme is kept in [README](README).
 
-Sister ports: [Quake](https://github.com/matthewdeaves/old-mac-quakespasm), [Quake II](https://github.com/matthewdeaves/old-mac-quake2).
+## More games for old Macs
+
+[Quake](https://github.com/matthewdeaves/old-mac-quakespasm), [Quake II](https://github.com/matthewdeaves/old-mac-quake2), [Half-Life](https://github.com/matthewdeaves/old-mac-half-life-1), [Marathon](https://github.com/matthewdeaves/alephone)

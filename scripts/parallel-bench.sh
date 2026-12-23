@@ -48,7 +48,7 @@ for m in "${ALL[@]}"; do for res in "${RESES[@]}"; do res_guard "$m" "$res"; don
 
 if [ "$RESET" = 1 ] && [ -f "$CSV" ]; then
   cp "$CSV" "$CSV.bak.$(date -u +%Y%m%dT%H%M%SZ)"
-  rm -f "$CSV" "$RAWDIR"/* 2>/dev/null || true
+  rm -f "$CSV" "${RAWDIR:?}"/* 2>/dev/null || true
   echo "reset: backed up + wiped results.csv"
 fi
 mkdir -p "$RAWDIR"
